@@ -144,6 +144,26 @@ export const api = {
   deleteStudent: (token: string, userId: number) =>
     request<{ ok: boolean }>(`/admin/users/${userId}`, { method: 'DELETE' }, token),
 
+  getAdminProblems: (token: string) =>
+    request<{ problems: ProblemDetail[] }>('/admin/problems', {}, token),
+
+  saveAdminProblem: (token: string, problem: Partial<ProblemDetail>) =>
+    request<{ ok: boolean; id: string }>(
+      '/admin/problems',
+      {
+        method: 'POST',
+        body: JSON.stringify(problem),
+      },
+      token
+    ),
+
+  deleteAdminProblem: (token: string, problemId: string) =>
+    request<{ ok: boolean }>(
+      `/admin/problems/${encodeURIComponent(problemId)}`,
+      { method: 'DELETE' },
+      token
+    ),
+
   downloadCsv: async (token: string): Promise<void> => {
     const res = await fetch('/api/admin/export-csv', {
       headers: { Authorization: `Bearer ${token}` },

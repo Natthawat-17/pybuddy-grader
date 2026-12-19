@@ -283,10 +283,65 @@ adminRouter.delete('/users/:userId', async (req, res) => {
   res.json({ ok: true });
 });
 
+adminRouter.get('/problems', async (_req, res) => {
+  const rows = await getDb().all<{
+    id: string;
+    order_index: number;
+    category: string;
+    title: string;
+    difficulty: 'easy' | 'medium';
+    mode: 'io' | 'function' | 'file' | 'data';
+    packages_json: string;
+    description: string;
+    starter_code: string;
+    sample_files_json: string;
+    test_cases_json: string;
+    hints_json: string;
+    solution_code: string;
+    source_note: string;
+    points: number;
+  }>('SELECT * FROM problems ORDER BY order_index ASC, id ASC');
+
+  const problems = rows.map((row) => ({
+    id: row.id,
+    orderIndex: row.order_index,
+    category: row.category,
+    title: row.title,
+    difficulty: row.difficulty,
+    mode: row.mode,
+    packages: JSON.parse(row.packages_json || '[]'),
+    description: row.description,
+    starterCode: row.starter_code,
+    sampleFiles: JSON.parse(row.sample_files_json || '{}'),
+    testCases: JSON.parse(row.test_cases_json || '[]'),
+    hints: JSON.parse(row.hints_json || '[]'),
+    solutionCode: row.solution_code,
+    sourceNote: row.source_note,
+    points: row.points,
+  }));
+
+  res.json({ problems });
+});
+
 adminRouter.post('/problems', async (req, res) => {
   const p = req.body;
-  if (!p?.id || !p?.title || !p?.category || !p?.description) {
-    res.status(400).json({ error: 'ข้อมูลโจทย์ไม่ครบ (ต้องมี id, title, category, description)' });
+  const title = String(p?.title ?? '').trim();
+  const category = String(p?.category ?? '').trim();
+  const description = String(p?.description ?? '').trim();
+
+  if (!title || !category || !description) {
+    res.status(400).json({ error: 'กรุณากรอก ชื่อโจทย์, หมวดหมู่ และคำอธิบายโจทย์ให้ครบ' });
+    return;
+  }
+
+  const rawId = String(p?.id ?? '').trim();
+  const safeId =
+    rawId.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') ||
+    `custom-${Date.now()}`;
+
+  const testCases = Array.isArray(p.testCases) ? p.testCases : [];
+  if (testCases.length === 0) {
+    res.status(400).json({ error: 'กรุณาเพิ่ม Test Case อย่างน้อย 1 เคส' });
     return;
   }
 
@@ -310,23 +365,29 @@ adminRouter.post('/problems', async (req, res) => {
       source_note = excluded.source_note,
       points = excluded.points`,
     [
-      String(p.id),
+      safeId,
       Number(p.orderIndex ?? 99),
-      String(p.category),
-      String(p.title),
+      category,
+      title,
       p.difficulty === 'medium' ? 'medium' : 'easy',
       ['io', 'function', 'file', 'data'].includes(p.mode) ? p.mode : 'io',
       JSON.stringify(Array.isArray(p.packages) ? p.packages : []),
-      String(p.description),
+      description,
       String(p.starterCode ?? ''),
       JSON.stringify(p.sampleFiles ?? {}),
-      JSON.stringify(Array.isArray(p.testCases) ? p.testCases : []),
-      JSON.stringify(Array.isArray(p.hints) ? p.hints : []),
+      JSON.stringify(testCases),
+      JSON.stringify(Array.isArray(p.hints) ? p.hints.filter((h: unknown) => String(h).trim() !== '') : []),
       String(p.solutionCode ?? ''),
       String(p.sourceNote ?? 'เพิ่มโดย Admin'),
-      Number(p.points ?? 10),
+      Math.max(1, Number(p.points ?? 10)),
     ]
   );
 
-  res.status(201).json({ ok: true, id: p.id });
+  res.status(201).json({ ok: true, id: safeId });
+});
+
+adminRouter.delete('/problems/:id', async (req, res) => {
+  const problemId = String(req.params.id);
+  await getDb().run('DELETE FROM problems WHERE id = ?', [problemId]);
+  res.json({ ok: true });
 });

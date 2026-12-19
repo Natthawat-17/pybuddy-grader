@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   BarChart3,
+  BookOpen,
   CheckCircle2,
   Code2,
   Download,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import type { AdminCodeInspection, AdminOverview } from '../types';
+import { AdminProblemsManager } from '../components/AdminProblemsManager';
 
 const ADMIN_TOKEN_KEY = 'pybuddy_admin_token_v1';
 
@@ -29,6 +31,7 @@ export function AdminPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'scoreboard' | 'problems'>('scoreboard');
 
   // Code inspector modal
   const [inspecting, setInspecting] = useState<AdminCodeInspection | null>(null);
@@ -278,13 +281,46 @@ export function AdminPage() {
         </form>
       )}
 
-      {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-          {error}
-        </div>
-      )}
+      {/* Admin Tab Switcher */}
+      <div className="flex items-center gap-2 border-b border-slate-200">
+        <button
+          onClick={() => setActiveTab('scoreboard')}
+          className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+            activeTab === 'scoreboard'
+              ? 'border-indigo-600 text-indigo-700'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <BarChart3 className="h-4 w-4" />
+          ตารางคะแนนเพื่อน
+        </button>
+        <button
+          onClick={() => setActiveTab('problems')}
+          className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+            activeTab === 'problems'
+              ? 'border-indigo-600 text-indigo-700'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <BookOpen className="h-4 w-4" />
+          จัดการโจทย์ (เพิ่ม / แก้ไข / ลบ)
+        </button>
+      </div>
 
-      {overview && (
+      {activeTab === 'problems' ? (
+        <AdminProblemsManager
+          adminToken={adminToken}
+          onChanged={() => loadOverview(adminToken)}
+        />
+      ) : (
+        <>
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+              {error}
+            </div>
+          )}
+
+          {overview && (
         <>
           {/* KPI Cards */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -481,6 +517,8 @@ export function AdminPage() {
               })}
             </div>
           </div>
+        </>
+      )}
         </>
       )}
 
