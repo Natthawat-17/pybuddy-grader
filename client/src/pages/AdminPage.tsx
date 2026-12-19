@@ -1,0 +1,604 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  BarChart3,
+  CheckCircle2,
+  Code2,
+  Download,
+  KeyRound,
+  Loader2,
+  RefreshCw,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { api } from '../api/client';
+import type { AdminCodeInspection, AdminOverview } from '../types';
+
+const ADMIN_TOKEN_KEY = 'pybuddy_admin_token_v1';
+
+export function AdminPage() {
+  const [adminToken, setAdminToken] = useState<string | null>(() =>
+    sessionStorage.getItem(ADMIN_TOKEN_KEY)
+  );
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Code inspector modal
+  const [inspecting, setInspecting] = useState<AdminCodeInspection | null>(null);
+  const [inspectLoading, setInspectLoading] = useState(false);
+  const [selectedSubIndex, setSelectedSubIndex] = useState(0);
+
+  // Settings panel
+  const [showSettings, setShowSettings] = useState(false);
+  const [newRoomCode, setNewRoomCode] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
+
+  const loadOverview = useCallback(async (token: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.getAdminOverview(token);
+      setOverview(data);
+      setNewRoomCode(data.roomCode);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'โหลดข้อมูลไม่สำเร็จ';
+      if (msg.includes('หมดอายุ') || msg.includes('401') || msg.includes('Admin')) {
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+        setAdminToken(null);
+      }
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (adminToken) {
+      loadOverview(adminToken);
+    }
+  }, [adminToken, loadOverview]);
+
+  const handleAdminLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    setLoginLoading(true);
+    try {
+      const res = await api.adminLogin(password);
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, res.token);
+      setAdminToken(res.token);
+      setPassword('');
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleInspect = async (userId: number, problemId: string) => {
+    if (!adminToken) return;
+    setInspectLoading(true);
+    setSelectedSubIndex(0);
+    try {
+      const data = await api.inspectStudentProblem(adminToken, userId, problemId);
+      setInspecting(data);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'เปิดดูโค้ดไม่สำเร็จ');
+    } finally {
+      setInspectLoading(false);
+    }
+  };
+
+  const handleSaveSettings = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!adminToken) return;
+    setSettingsMsg(null);
+    try {
+      const res = await api.updateSettings(adminToken, {
+        roomCode: newRoomCode.trim() || undefined,
+        adminPassword: newAdminPassword.trim() || undefined,
+      });
+      setSettingsMsg(`บันทึกการตั้งค่าแล้ว (Room Code: ${res.roomCode})`);
+      setNewAdminPassword('');
+      loadOverview(adminToken);
+    } catch (err) {
+      setSettingsMsg(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ');
+    }
+  };
+
+  const handleDeleteStudent = async (userId: number, name: string) => {
+    if (!adminToken) return;
+    if (!window.confirm(`ต้องการลบข้อมูลและประวัติการส่งทั้งหมดของ "${name}" ใช่ไหม?`)) return;
+    try {
+      await api.deleteStudent(adminToken, userId);
+      loadOverview(adminToken);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'ลบไม่สำเร็จ');
+    }
+  };
+
+  // Admin Login Gate
+  if (!adminToken) {
+    return (
+      <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-lg">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-slate-900">ระบบหลังบ้าน (Admin Dashboard)</h1>
+              <p className="text-xs text-slate-500">ดูตารางคะแนนเพื่อนทุกคนและเปิดตรวจโค้ดรายข้อ</p>
+            </div>
+          </div>
+
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                รหัสผ่าน Admin
+              </label>
+              <div className="relative">
+                <KeyRound className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="ค่าเริ่มต้น: admin1234"
+                  className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+                />
+              </div>
+            </div>
+
+            {loginError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {loginError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loginLoading}
+              className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+            >
+              {loginLoading ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบหลังบ้าน'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const avgScore =
+    overview && overview.students.length > 0
+      ? Math.round(
+          overview.students.reduce((s, u) => s + u.totalScore, 0) / overview.students.length
+        )
+      : 0;
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+            <ShieldCheck className="h-5 w-5 text-indigo-600" />
+            Admin Dashboard — ติดตามคะแนนเพื่อนทุกคน
+          </h1>
+          <p className="text-xs text-slate-500">
+            คลิกที่ช่องคะแนนของเพื่อนคนไหนก็ได้เพื่อดูโค้ดล่าสุดและ Error ที่เพื่อนติดอยู่
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => loadOverview(adminToken)}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            รีเฟรช
+          </button>
+          <button
+            onClick={() => setShowSettings((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            ตั้งค่าห้อง
+          </button>
+          <button
+            onClick={() => api.downloadCsv(adminToken)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+          <button
+            onClick={() => {
+              sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+              setAdminToken(null);
+            }}
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+          >
+            ออกจาก Admin
+          </button>
+        </div>
+      </div>
+
+      {/* Settings Drawer */}
+      {showSettings && (
+        <form
+          onSubmit={handleSaveSettings}
+          className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4"
+        >
+          <h2 className="mb-3 text-sm font-bold text-slate-900">ตั้งค่ารหัสห้องเรียนและรหัสผ่าน Admin</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Room Code (รหัสที่บอกเพื่อนเข้าห้อง)
+              </label>
+              <input
+                type="text"
+                value={newRoomCode}
+                onChange={(e) => setNewRoomCode(e.target.value.toUpperCase())}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                เปลี่ยนรหัสผ่าน Admin ใหม่ (เว้นว่างถ้าไม่เปลี่ยน)
+              </label>
+              <input
+                type="password"
+                value={newAdminPassword}
+                onChange={(e) => setNewAdminPassword(e.target.value)}
+                placeholder="รหัสผ่านใหม่..."
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex items-end">
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                บันทึกการตั้งค่า
+              </button>
+            </div>
+          </div>
+          {settingsMsg && (
+            <p className="mt-2 text-xs font-semibold text-indigo-700">{settingsMsg}</p>
+          )}
+        </form>
+      )}
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {overview && (
+        <>
+          {/* KPI Cards */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <Users className="h-4 w-4 text-indigo-500" />
+                จำนวนเพื่อนในห้อง
+              </p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {overview.students.length} <span className="text-sm font-normal text-slate-400">คน</span>
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <BarChart3 className="h-4 w-4 text-emerald-500" />
+                คะแนนเฉลี่ยทั้งห้อง
+              </p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {avgScore}{' '}
+                <span className="text-sm font-normal text-slate-400">
+                  / {overview.maxPossibleScore}
+                </span>
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <Code2 className="h-4 w-4 text-sky-500" />
+                จำนวนการส่งโค้ดทั้งหมด
+              </p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {overview.totalSubmissions} <span className="text-sm font-normal text-slate-400">ครั้ง</span>
+              </p>
+            </div>
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 shadow-2xs">
+              <p className="text-xs font-semibold text-indigo-700">Room Code ปัจจุบัน</p>
+              <p className="mt-1 font-mono text-2xl font-bold tracking-wider text-indigo-900">
+                {overview.roomCode}
+              </p>
+            </div>
+          </div>
+
+          {/* Scoreboard Matrix */}
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+              <h2 className="text-sm font-bold text-slate-900">
+                ตารางคะแนนรายข้อ (Scoreboard Matrix)
+              </h2>
+              <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-3 w-3 rounded bg-emerald-500" /> ผ่านเต็ม (AC)
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-3 w-3 rounded bg-amber-400" /> ลองส่งแล้วยังไม่ผ่าน
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-3 w-3 rounded bg-slate-200" /> ยังไม่เริ่ม
+                </span>
+              </div>
+            </div>
+
+            {overview.students.length === 0 ? (
+              <div className="p-10 text-center text-sm text-slate-500">
+                ยังไม่มีเพื่อนเข้ามาในห้อง — ส่งลิงก์เว็บพร้อมรหัสห้อง{' '}
+                <strong className="font-mono text-indigo-600">{overview.roomCode}</strong> ให้เพื่อนเริ่มลองทำได้เลย!
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                      <th className="sticky left-0 z-10 min-w-[180px] border-r border-slate-200 bg-slate-50 px-3 py-2.5 font-bold">
+                        เพื่อน
+                      </th>
+                      <th className="min-w-[85px] border-r border-slate-200 px-2.5 py-2.5 text-center font-bold">
+                        คะแนนรวม
+                      </th>
+                      <th className="min-w-[70px] border-r border-slate-200 px-2 py-2.5 text-center font-bold">
+                        ผ่าน
+                      </th>
+                      {overview.problems.map((p) => (
+                        <th
+                          key={p.id}
+                          title={`${p.orderIndex}. ${p.title} (${p.category})`}
+                          className="min-w-[44px] px-1 py-2 text-center font-mono text-[11px] font-semibold"
+                        >
+                          <div>#{String(p.orderIndex).padStart(2, '0')}</div>
+                          <div className="text-[10px] font-normal text-slate-400">
+                            {p.solvedCount}/{overview.students.length}
+                          </div>
+                        </th>
+                      ))}
+                      <th className="px-2 py-2 text-center">จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {overview.students.map((st, idx) => (
+                      <tr key={st.id} className="hover:bg-slate-50/70">
+                        <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-3 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 font-mono text-[10px] font-bold text-slate-600">
+                              {idx + 1}
+                            </span>
+                            <div>
+                              <p className="font-bold text-slate-900">{st.displayName}</p>
+                              <p className="text-[10px] text-slate-400">
+                                {st.lastActiveAt
+                                  ? `ล่าสุด ${new Date(st.lastActiveAt).toLocaleTimeString('th-TH', {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}`
+                                  : 'ยังไม่ส่งโค้ด'}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="border-r border-slate-200 px-2.5 py-2 text-center font-mono font-bold text-indigo-700">
+                          {st.totalScore}
+                        </td>
+                        <td className="border-r border-slate-200 px-2 py-2 text-center font-mono text-slate-600">
+                          {st.solvedCount}/{overview.problems.length}
+                        </td>
+                        {overview.problems.map((p) => {
+                          const cell = overview.matrix[`${st.id}:${p.id}`];
+                          if (!cell) {
+                            return (
+                              <td key={p.id} className="px-1 py-2 text-center text-slate-300">
+                                ·
+                              </td>
+                            );
+                          }
+                          return (
+                            <td key={p.id} className="px-1 py-1.5 text-center">
+                              <button
+                                onClick={() => handleInspect(st.id, p.id)}
+                                title={`${st.displayName} - ข้อ ${p.orderIndex} ${p.title}: ${cell.bestScore}/${p.points} (${cell.attempts} ครั้ง) คลิกเพื่อดูโค้ด`}
+                                className={`inline-flex h-7 w-9 flex-col items-center justify-center rounded-lg font-mono text-[10px] font-bold transition-colors ${
+                                  cell.isSolved
+                                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                    : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                                }`}
+                              >
+                                {cell.isSolved ? '✓' : cell.bestScore}
+                              </button>
+                            </td>
+                          );
+                        })}
+                        <td className="px-2 py-2 text-center">
+                          <button
+                            onClick={() => handleDeleteStudent(st.id, st.displayName)}
+                            title="ลบผู้ใช้นี้"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Problem Analytics */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 className="mb-3 text-sm font-bold text-slate-900">
+              ภาพรวมอัตราการผ่านแต่ละข้อ (ไว้ดูว่าบทไหนเพื่อนติดเยอะ)
+            </h2>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {overview.problems.map((p) => {
+                const denom = Math.max(overview.students.length, 1);
+                const pct = Math.round((p.solvedCount / denom) * 100);
+                return (
+                  <div
+                    key={p.id}
+                    className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-semibold text-slate-800">
+                        #{String(p.orderIndex).padStart(2, '0')} {p.title}
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] font-bold text-indigo-700">
+                        {p.solvedCount}/{overview.students.length}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-emerald-500"
+                        style={{ width: `${overview.students.length === 0 ? 0 : pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Code Inspector Modal */}
+      {(inspectLoading || inspecting) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+              {inspecting ? (
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    โค้ดของ {inspecting.user.displayName} — {inspecting.problem.title}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {inspecting.problem.category} • ส่งทั้งหมด {inspecting.submissions.length} ครั้งล่าสุด
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-sm text-slate-600">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  กำลังโหลดโค้ด...
+                </div>
+              )}
+              <button
+                onClick={() => setInspecting(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {inspecting && inspecting.submissions.length > 0 && (
+              <div className="grid flex-1 gap-4 overflow-y-auto p-5 lg:grid-cols-12">
+                {/* Submission History List */}
+                <div className="space-y-2 lg:col-span-4">
+                  <p className="text-xs font-bold text-slate-600">ประวัติการส่ง (ล่าสุดอยู่บนสุด)</p>
+                  {inspecting.submissions.map((sub, idx) => (
+                    <button
+                      key={sub.id}
+                      onClick={() => setSelectedSubIndex(idx)}
+                      className={`w-full rounded-xl border p-2.5 text-left text-xs transition ${
+                        selectedSubIndex === idx
+                          ? 'border-indigo-500 bg-indigo-50'
+                          : 'border-slate-200 bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold">
+                        <span
+                          className={
+                            sub.status === 'AC' ? 'text-emerald-700' : 'text-amber-700'
+                          }
+                        >
+                          {sub.status === 'AC' ? (
+                            <span className="inline-flex items-center gap-1">
+                              <CheckCircle2 className="h-3.5 w-3.5" /> PASS (AC)
+                            </span>
+                          ) : (
+                            sub.status
+                          )}
+                        </span>
+                        <span className="font-mono">
+                          {sub.score}/{inspecting.problem.points}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        ผ่าน {sub.passed_count}/{sub.total_count} เคส • เปิดคำใบ้ระดับ {sub.used_hint_level}
+                      </p>
+                      <p className="mt-0.5 text-[10px] text-slate-400">
+                        {new Date(sub.created_at).toLocaleString('th-TH')}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Selected Submission Code */}
+                <div className="space-y-3 lg:col-span-8">
+                  {(() => {
+                    const current = inspecting.submissions[selectedSubIndex];
+                    if (!current) return null;
+                    return (
+                      <>
+                        <div>
+                          <p className="mb-1.5 text-xs font-bold text-slate-700">
+                            โค้ดที่เพื่อนส่ง:
+                          </p>
+                          <pre className="max-h-72 overflow-auto rounded-xl bg-slate-900 p-4 font-mono text-xs leading-relaxed text-slate-100">
+                            {current.code}
+                          </pre>
+                        </div>
+
+                        {current.error_message && (
+                          <div>
+                            <p className="mb-1 text-xs font-bold text-rose-700">
+                              Error ที่เกิดขึ้น:
+                            </p>
+                            <pre className="max-h-36 overflow-auto rounded-xl border border-rose-200 bg-rose-50 p-3 font-mono text-[11px] text-rose-900">
+                              {current.error_message}
+                            </pre>
+                          </div>
+                        )}
+
+                        <details className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <summary className="cursor-pointer text-xs font-semibold text-slate-700">
+                            เทียบกับโค้ดเฉลยอ้างอิง
+                          </summary>
+                          <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 font-mono text-xs text-emerald-200">
+                            {inspecting.problem.solutionCode}
+                          </pre>
+                        </details>
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

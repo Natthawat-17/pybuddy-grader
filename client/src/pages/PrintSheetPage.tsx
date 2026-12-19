@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Printer } from 'lucide-react';
+import { api } from '../api/client';
+import type { ProblemSummary } from '../types';
+import { MarkdownLite } from '../components/MarkdownLite';
+
+export function PrintSheetPage() {
+  const [problems, setProblems] = useState<ProblemSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api
+      .getProblems()
+      .then((res) => setProblems(res.problems))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, ProblemSummary[]>();
+    for (const p of problems) {
+      const list = map.get(p.category) ?? [];
+      list.push(p);
+      map.set(p.category, list);
+    }
+    return Array.from(map.entries());
+  }, [problems]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-12 text-center text-sm text-slate-500">
+        กำลังจัดเตรียมชีทโจทย์...
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-6">
+      <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
+        <div className="flex items-center gap-3">
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            กลับ
+          </Link>
+          <div>
+            <h1 className="text-sm font-bold text-slate-900">ชีทโจทย์ฝึกหัด Python ครบ 25 ข้อ</h1>
+            <p className="text-xs text-slate-600">กดปุ่มด้านขวาแล้วเลือก Save as PDF เพื่อส่งให้เพื่อนอ่านบน iPad หรือปริ้นท์ได้เลย</p>
+          </div>
+        </div>
+        <button
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
+        >
+          <Printer className="h-4 w-4" />
+          พิมพ์ / บันทึกเป็น PDF
+        </button>
+      </div>
+
+      {/* Printable Document */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
+        <div className="border-b-2 border-slate-900 pb-4 text-center">
+          <h1 className="text-2xl font-bold text-slate-900">
+            ชุดแบบฝึกหัดเตรียมสอบ Python พื้นฐาน (25 ข้อ)
+          </h1>
+          <p className="mt-1 text-xs text-slate-600">
+            ครอบคลุม: Variables & I/O • Conditions • Loops • Strings & Lists • Dict & Set • Functions • File I/O • NumPy & Pandas
+          </p>
+          <p className="mt-1 text-[11px] text-slate-400">
+            อ้างอิงแนวโจทย์จาก Python 101 (จุฬาฯ), 204101/204111 (มช.) และแบบฝึกหัด W3Resource NumPy/Pandas
+          </p>
+        </div>
+
+        <div className="mt-6 space-y-8">
+          {grouped.map(([cat, list]) => (
+            <section key={cat} className="space-y-4">
+              <h2 className="border-b border-indigo-200 pb-1 text-base font-bold text-indigo-800">
+                {cat}
+              </h2>
+              {list.map((p) => (
+                <article
+                  key={p.id}
+                  className="print-break-avoid rounded-xl border border-slate-200 p-4"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      ข้อที่ {p.orderIndex}. {p.title}
+                    </h3>
+                    <span className="text-[11px] text-slate-500">
+                      {p.difficulty === 'easy' ? 'ระดับง่าย' : 'ระดับปานกลาง'} • {p.points} คะแนน
+                    </span>
+                  </div>
+                  <div className="mt-2">
+                    <MarkdownLite text={p.description} />
+                  </div>
+                  {Object.keys(p.sampleFiles).length > 0 && (
+                    <div className="mt-2 rounded-lg bg-slate-50 p-2.5">
+                      {Object.entries(p.sampleFiles).map(([fname, content]) => (
+                        <div key={fname}>
+                          <p className="font-mono text-[11px] font-semibold text-slate-600">
+                            ไฟล์ตัวอย่าง: {fname}
+                          </p>
+                          <pre className="mt-1 font-mono text-[11px] text-slate-700">
+                            {content.trim()}
+                          </pre>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
