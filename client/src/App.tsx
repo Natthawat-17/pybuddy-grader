@@ -30,7 +30,7 @@ export function App() {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">
         กำลังตรวจสอบสถานะการเข้าสู่ระบบ...
       </div>
     );
@@ -38,7 +38,7 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
         <Navbar session={session} onSessionChange={setSession} />
         <Routes>
           <Route

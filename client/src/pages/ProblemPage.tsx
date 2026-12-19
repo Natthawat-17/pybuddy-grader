@@ -319,8 +319,8 @@ export function ProblemPage() {
 
   if (loading) {
     return (
-      <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center gap-2 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+      <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+        <Loader2 className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" />
         กำลังโหลดโจทย์...
       </div>
     );
@@ -329,10 +329,10 @@ export function ProblemPage() {
   if (error || !problem) {
     return (
       <div className="flex h-[calc(100vh-3.5rem)] flex-col items-center justify-center px-4 text-center">
-        <p className="text-sm text-rose-600">{error || 'ไม่พบโจทย์'}</p>
+        <p className="text-sm text-rose-600 dark:text-rose-400">{error || 'ไม่พบโจทย์'}</p>
         <Link
           to="/dashboard"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:underline"
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
         >
           <ArrowLeft className="h-4 w-4" />
           กลับหน้าโจทย์ทั้งหมด
@@ -354,23 +354,23 @@ export function ProblemPage() {
   return (
     <div className="flex flex-col lg:h-[calc(100vh-3.5rem)] lg:overflow-hidden">
       {/* FIXED SUB-HEADER BAR (single line, never wraps) */}
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex min-w-0 items-center gap-2 text-xs">
           <Link
             to="/dashboard"
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             โจทย์ทั้งหมด
           </Link>
-          <span className="hidden shrink-0 rounded-lg bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 sm:inline-block">
+          <span className="hidden shrink-0 rounded-lg bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 sm:inline-block dark:bg-indigo-500/20 dark:text-indigo-300">
             {problem.category}
           </span>
-          <span className="truncate font-semibold text-slate-800">
+          <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
             #{problem.orderIndex} {problem.title}
           </span>
           {problem.packages.length > 0 && (
-            <span className="hidden shrink-0 items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-700 md:inline-flex">
+            <span className="hidden shrink-0 items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-700 md:inline-flex dark:bg-sky-500/20 dark:text-sky-300">
               <Sparkles className="h-3 w-3" />
               {problem.packages.join(', ')}
             </span>
@@ -381,7 +381,7 @@ export function ProblemPage() {
           {prevProblem && (
             <Link
               to={`/problem/${prevProblem.id}`}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-600 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">ข้อก่อนหน้า</span>
@@ -390,7 +390,7 @@ export function ProblemPage() {
           {nextProblem && (
             <Link
               to={`/problem/${nextProblem.id}`}
-              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
             >
               <span className="hidden sm:inline">ข้อถัดไป</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -402,18 +402,20 @@ export function ProblemPage() {
       {/* LOCKED SPLIT-PANE WORKSPACE */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
         {/* LEFT PANE: Independently scrollable Problem Statement + Files + Hints */}
-        <aside className="flex-none border-b border-slate-200 bg-slate-50/70 lg:h-full lg:w-[43%] lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <aside className="flex-none border-b border-slate-200 bg-slate-50/70 lg:h-full lg:w-[43%] lg:overflow-y-auto lg:border-b-0 lg:border-r dark:border-slate-800 dark:bg-slate-950">
           <div className="space-y-4 p-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-mono text-xs font-semibold text-slate-400">
+                  <span className="font-mono text-xs font-semibold text-slate-400 dark:text-slate-500">
                     ข้อที่ {problem.orderIndex} • {problem.points} คะแนน
                   </span>
-                  <h1 className="mt-0.5 text-lg font-bold text-slate-900">{problem.title}</h1>
+                  <h1 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
+                    {problem.title}
+                  </h1>
                 </div>
                 {isSolved && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     ผ่านแล้ว ({bestScore}/{problem.points})
                   </span>
@@ -421,22 +423,22 @@ export function ProblemPage() {
               </div>
 
               {problem.sourceNote && (
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                   แหล่งแนวโจทย์: {problem.sourceNote}
                 </p>
               )}
 
-              <div className="mt-4 border-t border-slate-100 pt-3">
+              <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <MarkdownLite text={problem.description} />
               </div>
             </div>
 
             {/* Sample Data Files Viewer */}
             {sampleFileNames.length > 0 && (
-              <div className="overflow-hidden rounded-2xl border border-sky-200 bg-white">
-                <div className="flex items-center justify-between border-b border-sky-100 bg-sky-50/70 px-4 py-2.5">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-sky-900">
-                    <FileSpreadsheet className="h-4 w-4 text-sky-600" />
+              <div className="overflow-hidden rounded-2xl border border-sky-200 bg-white dark:border-sky-900/70 dark:bg-slate-900">
+                <div className="flex items-center justify-between border-b border-sky-100 bg-sky-50/70 px-4 py-2.5 dark:border-sky-900/60 dark:bg-sky-950/40">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-sky-900 dark:text-sky-200">
+                    <FileSpreadsheet className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                     ไฟล์ข้อมูลจำลองในโจทย์นี้
                   </span>
                   <button
@@ -445,41 +447,41 @@ export function ProblemPage() {
                       setCopiedFile(true);
                       setTimeout(() => setCopiedFile(false), 1500);
                     }}
-                    className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <Copy className="h-3 w-3" />
                     {copiedFile ? 'คัดลอกแล้ว' : 'คัดลอก'}
                   </button>
                 </div>
-                <div className="flex gap-1 border-b border-slate-100 bg-slate-50 px-3 pt-2">
+                <div className="flex gap-1 border-b border-slate-100 bg-slate-50 px-3 pt-2 dark:border-slate-800 dark:bg-slate-950">
                   {sampleFileNames.map((fname) => (
                     <button
                       key={fname}
                       onClick={() => setActiveFileTab(fname)}
                       className={`rounded-t-lg px-3 py-1.5 font-mono text-xs font-semibold ${
                         activeFileTab === fname
-                          ? 'border border-b-0 border-slate-200 bg-white text-indigo-700'
-                          : 'text-slate-500 hover:text-slate-800'
+                          ? 'border border-b-0 border-slate-200 bg-white text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-300'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       {fname}
                     </button>
                   ))}
                 </div>
-                <pre className="max-h-52 overflow-auto p-3.5 font-mono text-xs leading-relaxed text-slate-800">
+                <pre className="max-h-52 overflow-auto p-3.5 font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-200">
                   {problem.sampleFiles[activeFileTab]}
                 </pre>
               </div>
             )}
 
             {/* Progressive Hints & Solution */}
-            <div className="rounded-2xl border border-amber-200/80 bg-white p-4">
+            <div className="rounded-2xl border border-amber-200/80 bg-white p-4 dark:border-amber-900/60 dark:bg-slate-900">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                  <Lightbulb className="h-4 w-4 text-amber-500" />
+                <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-slate-100">
+                  <Lightbulb className="h-4 w-4 text-amber-500 dark:text-amber-400" />
                   ตัวช่วยและคำใบ้ทีละขั้น
                 </h2>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500">
                   เปิดแล้ว {revealedHints} / {problem.hints.length} ขั้น
                 </span>
               </div>
@@ -489,9 +491,11 @@ export function ProblemPage() {
                   {problem.hints.slice(0, revealedHints).map((hint, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl border border-amber-100 bg-amber-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950"
+                      className="rounded-xl border border-amber-100 bg-amber-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100"
                     >
-                      <span className="font-bold text-amber-800">คำใบ้ที่ {idx + 1}: </span>
+                      <span className="font-bold text-amber-800 dark:text-amber-300">
+                        คำใบ้ที่ {idx + 1}:{' '}
+                      </span>
                       {hint}
                     </div>
                   ))}
@@ -502,7 +506,7 @@ export function ProblemPage() {
                 {revealedHints < problem.hints.length && (
                   <button
                     onClick={() => setRevealedHints((h) => h + 1)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-200"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-200 dark:bg-amber-900/50 dark:text-amber-200 dark:hover:bg-amber-900/80"
                   >
                     <Lightbulb className="h-3.5 w-3.5" />
                     ขอคำใบ้ที่ {revealedHints + 1}
@@ -519,7 +523,7 @@ export function ProblemPage() {
                         setShowSolution(true);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     ดูเฉลยโค้ด
@@ -527,7 +531,7 @@ export function ProblemPage() {
                 ) : (
                   <button
                     onClick={() => setShowSolution(false)}
-                    className="text-xs font-medium text-slate-500 hover:underline"
+                    className="text-xs font-medium text-slate-500 hover:underline dark:text-slate-400"
                   >
                     ซ่อนเฉลย
                   </button>
@@ -536,8 +540,10 @@ export function ProblemPage() {
 
               {showSolution && (
                 <div className="mt-3">
-                  <p className="mb-1 text-xs font-semibold text-slate-600">ตัวอย่างโค้ดเฉลย:</p>
-                  <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3.5 font-mono text-xs leading-relaxed text-emerald-200">
+                  <p className="mb-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    ตัวอย่างโค้ดเฉลย:
+                  </p>
+                  <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3.5 font-mono text-xs leading-relaxed text-emerald-200 dark:bg-slate-950">
                     {problem.solutionCode}
                   </pre>
                 </div>
@@ -613,16 +619,16 @@ export function ProblemPage() {
           </div>
 
           {/* Fixed Bottom Console Area (Tabbed: Test Results / Playground) */}
-          <div className="flex h-[340px] shrink-0 flex-col border-t-2 border-slate-700 bg-slate-50 lg:h-[44%] lg:min-h-[240px]">
+          <div className="flex h-[340px] shrink-0 flex-col border-t-2 border-slate-700 bg-slate-50 lg:h-[44%] lg:min-h-[240px] dark:border-slate-800 dark:bg-slate-950">
             {/* Console Tabs Header */}
-            <div className="flex h-10 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 text-xs">
+            <div className="flex h-10 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 text-xs dark:border-slate-800 dark:bg-slate-900">
               <div className="flex h-full items-center gap-1">
                 <button
                   onClick={() => setConsoleTab('results')}
                   className={`inline-flex h-full items-center gap-1.5 border-b-2 px-3 font-semibold transition-colors ${
                     consoleTab === 'results'
-                      ? 'border-indigo-600 text-indigo-700'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                      ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
                   <ClipboardCheck className="h-3.5 w-3.5" />
@@ -631,8 +637,8 @@ export function ProblemPage() {
                     <span
                       className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
                         passedCount === results.length
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
                       }`}
                     >
                       {passedCount}/{results.length}
@@ -643,8 +649,8 @@ export function ProblemPage() {
                   onClick={() => setConsoleTab('playground')}
                   className={`inline-flex h-full items-center gap-1.5 border-b-2 px-3 font-semibold transition-colors ${
                     consoleTab === 'playground'
-                      ? 'border-indigo-600 text-indigo-700'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                      ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
                   <Terminal className="h-3.5 w-3.5" />
@@ -653,7 +659,7 @@ export function ProblemPage() {
               </div>
 
               {(running || submitting) && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-600">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   {submitting ? 'กำลังตรวจทุก Test Case...' : 'กำลังรันโค้ด...'}
                 </span>
@@ -670,37 +676,43 @@ export function ProblemPage() {
                     savedScore={savedScore}
                   />
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center text-center text-xs text-slate-400">
-                    <ClipboardCheck className="mb-2 h-7 w-7 text-slate-300" />
-                    <p className="font-medium text-slate-500">ยังไม่ได้ส่งตรวจคำตอบในรอบนี้</p>
+                  <div className="flex h-full flex-col items-center justify-center text-center text-xs text-slate-400 dark:text-slate-500">
+                    <ClipboardCheck className="mb-2 h-7 w-7 text-slate-300 dark:text-slate-700" />
+                    <p className="font-medium text-slate-500 dark:text-slate-400">
+                      ยังไม่ได้ส่งตรวจคำตอบในรอบนี้
+                    </p>
                     <p className="mt-0.5">
-                      เขียนโค้ดด้านบนแล้วกดปุ่ม <strong className="text-indigo-600">ส่งตรวจคำตอบ</strong> เพื่อตรวจครบทั้ง {problem.testCases.length} เคส
+                      เขียนโค้ดด้านบนแล้วกดปุ่ม{' '}
+                      <strong className="text-indigo-600 dark:text-indigo-400">ส่งตรวจคำตอบ</strong>{' '}
+                      เพื่อตรวจครบทั้ง {problem.testCases.length} เคส
                     </p>
                   </div>
                 )
               ) : (
                 <div className="grid h-full gap-3 sm:grid-cols-2">
                   <div className="flex min-h-0 flex-col">
-                    <label className="mb-1 text-[11px] font-bold text-slate-600">
+                    <label className="mb-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                       Input ที่ต้องการทดลองส่งเข้า input()
                     </label>
                     <textarea
                       value={customInput}
                       onChange={(e) => setCustomInput(e.target.value)}
                       placeholder="พิมพ์ข้อมูลแต่ละบรรทัด..."
-                      className="min-h-[120px] flex-1 resize-none rounded-xl border border-slate-300 bg-white p-2.5 font-mono text-xs outline-none focus:border-indigo-500"
+                      className="min-h-[120px] flex-1 resize-none rounded-xl border border-slate-300 bg-white p-2.5 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-500"
                     />
                   </div>
                   <div className="flex min-h-0 flex-col">
                     <div className="mb-1 flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-slate-600">Output จากการลองรัน</span>
+                      <span className="font-bold text-slate-600 dark:text-slate-300">
+                        Output จากการลองรัน
+                      </span>
                       {customOutput && (
                         <span className="font-mono text-slate-400">
                           {customOutput.executionMs} ms
                         </span>
                       )}
                     </div>
-                    <div className="min-h-[120px] flex-1 overflow-auto rounded-xl bg-slate-900 p-3 font-mono text-xs text-slate-100">
+                    <div className="min-h-[120px] flex-1 overflow-auto rounded-xl bg-slate-900 p-3 font-mono text-xs text-slate-100 dark:border dark:border-slate-800">
                       {customOutput ? (
                         <div className="space-y-2">
                           {customOutput.friendly && (

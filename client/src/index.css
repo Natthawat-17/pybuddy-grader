@@ -1,8 +1,13 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   html {
     scrollbar-gutter: stable;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -39,9 +44,11 @@
   }
   html {
     scrollbar-gutter: auto;
+    color-scheme: light !important;
   }
   body {
     background: white !important;
+    color: #0f172a !important;
   }
   .print-break-avoid {
     break-inside: avoid;

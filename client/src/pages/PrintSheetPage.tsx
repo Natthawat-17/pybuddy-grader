@@ -36,18 +36,18 @@ export function PrintSheetPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
-      <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
+      <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/40">
         <div className="flex items-center gap-3">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             กลับ
           </Link>
           <div>
-            <h1 className="text-sm font-bold text-slate-900">ชีทโจทย์ฝึกหัด Python ครบ 25 ข้อ</h1>
-            <p className="text-xs text-slate-600">กดปุ่มด้านขวาแล้วเลือก Save as PDF เพื่อส่งให้เพื่อนอ่านบน iPad หรือปริ้นท์ได้เลย</p>
+            <h1 className="text-sm font-bold text-slate-900 dark:text-white">ชีทโจทย์ฝึกหัด Python ({problems.length} ข้อ)</h1>
+            <p className="text-xs text-slate-600 dark:text-slate-300">กดปุ่มด้านขวาแล้วเลือก Save as PDF เพื่อส่งให้เพื่อนอ่านบน iPad หรือปริ้นท์ได้เลย</p>
           </div>
         </div>
         <button
@@ -59,8 +59,8 @@ export function PrintSheetPage() {
         </button>
       </div>
 
-      {/* Printable Document */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
+      {/* Printable Document (stays clean paper-white for PDF/printing) */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-slate-900 shadow-xs dark:border-slate-700">
         <div className="border-b-2 border-slate-900 pb-4 text-center">
           <h1 className="text-2xl font-bold text-slate-900">
             ชุดแบบฝึกหัดเตรียมสอบ Python พื้นฐาน (25 ข้อ)

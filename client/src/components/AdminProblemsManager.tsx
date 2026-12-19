@@ -311,12 +311,12 @@ export function AdminProblemsManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
             คลังโจทย์ทั้งหมด ({problems.length} ข้อ)
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             เพิ่ม แก้ไข หรือลบโจทย์ได้ทันที เพื่อนจะเห็นโจทย์ใหม่บนหน้าเว็บทันทีโดยไม่ต้อง Deploy ใหม่
           </p>
         </div>
@@ -327,7 +327,7 @@ export function AdminProblemsManager({
               setImportError(null);
               setIsImportOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <Upload className="h-3.5 w-3.5" />
             นำเข้า JSON
@@ -343,22 +343,22 @@ export function AdminProblemsManager({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-300">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+        <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500 dark:text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" />
           กำลังโหลดคลังโจทย์...
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
                   <th className="w-14 px-3 py-2.5 text-center font-bold">#</th>
                   <th className="px-3 py-2.5 font-bold">ชื่อโจทย์</th>
                   <th className="px-3 py-2.5 font-bold">หมวดหมู่</th>
@@ -368,26 +368,26 @@ export function AdminProblemsManager({
                   <th className="w-28 px-3 py-2.5 text-center font-bold">จัดการ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {problems.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/70">
-                    <td className="px-3 py-2.5 text-center font-mono font-semibold text-slate-500">
+                  <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="px-3 py-2.5 text-center font-mono font-semibold text-slate-500 dark:text-slate-400">
                       {p.orderIndex}
                     </td>
                     <td className="px-3 py-2.5">
-                      <p className="font-bold text-slate-900">{p.title}</p>
-                      <p className="font-mono text-[10px] text-slate-400">{p.id}</p>
+                      <p className="font-bold text-slate-900 dark:text-slate-100">{p.title}</p>
+                      <p className="font-mono text-[10px] text-slate-400 dark:text-slate-500">{p.id}</p>
                     </td>
-                    <td className="px-3 py-2.5 text-slate-600">{p.category}</td>
+                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">{p.category}</td>
                     <td className="px-3 py-2.5">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                         {p.packages.length > 0 ? p.packages.join(', ') : p.mode}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-center font-mono text-slate-600">
+                    <td className="px-3 py-2.5 text-center font-mono text-slate-600 dark:text-slate-300">
                       {p.testCases.length}
                     </td>
-                    <td className="px-3 py-2.5 text-center font-mono font-semibold text-indigo-700">
+                    <td className="px-3 py-2.5 text-center font-mono font-semibold text-indigo-700 dark:text-indigo-400">
                       {p.points}
                     </td>
                     <td className="px-3 py-2.5">
@@ -395,14 +395,14 @@ export function AdminProblemsManager({
                         <button
                           onClick={() => openEditModal(p)}
                           title="แก้ไขโจทย์"
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-400 dark:hover:bg-indigo-950/70 dark:hover:text-indigo-300"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => handleDelete(p)}
                           title="ลบโจทย์"
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -418,25 +418,25 @@ export function AdminProblemsManager({
 
       {/* Visual Create/Edit Problem Modal */}
       {isEditorOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSave}
-            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
           >
             {/* Modal Header */}
-            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   {isEditingExisting ? `แก้ไขโจทย์: ${form.title}` : 'เพิ่มโจทย์ Python ใหม่'}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   บันทึกแล้วโจทย์จะบันทึกเข้าฐานข้อมูล Turso และปรากฏให้เพื่อนฝึกได้ทันที
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsEditorOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -445,7 +445,7 @@ export function AdminProblemsManager({
             {/* Modal Body */}
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 text-xs">
               {formError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 font-medium text-rose-700">
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 font-medium text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-300">
                   {formError}
                 </div>
               )}
@@ -453,24 +453,28 @@ export function AdminProblemsManager({
               {/* Basic metadata */}
               <div className="grid gap-3 sm:grid-cols-12">
                 <div className="sm:col-span-6">
-                  <label className="mb-1 block font-semibold text-slate-700">ชื่อโจทย์ *</label>
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                    ชื่อโจทย์ *
+                  </label>
                   <input
                     type="text"
                     required
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                     placeholder="เช่น คำนวณดอกเบี้ยเงินฝาก"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div className="sm:col-span-4">
-                  <label className="mb-1 block font-semibold text-slate-700">หมวดหมู่ *</label>
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                    หมวดหมู่ *
+                  </label>
                   <input
                     list="category-suggestions"
                     required
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                   <datalist id="category-suggestions">
                     {existingCategories.map((c) => (
@@ -479,7 +483,9 @@ export function AdminProblemsManager({
                   </datalist>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block font-semibold text-slate-700">ลำดับข้อ</label>
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                    ลำดับข้อ
+                  </label>
                   <input
                     type="number"
                     min={1}
@@ -487,20 +493,22 @@ export function AdminProblemsManager({
                     onChange={(e) =>
                       setForm({ ...form, orderIndex: Number(e.target.value) || 1 })
                     }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-12">
                 <div className="sm:col-span-3">
-                  <label className="mb-1 block font-semibold text-slate-700">โหมดการตรวจ</label>
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                    โหมดการตรวจ
+                  </label>
                   <select
                     value={form.mode}
                     onChange={(e) =>
                       setForm({ ...form, mode: e.target.value as ProblemMode })
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
                     <option value="io">Standard I/O (input/print)</option>
                     <option value="function">Function (เขียน def)</option>
@@ -509,7 +517,9 @@ export function AdminProblemsManager({
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block font-semibold text-slate-700">ความยาก</label>
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                    ความยาก
+                  </label>
                   <select
                     value={form.difficulty}
                     onChange={(e) =>
@@ -518,14 +528,16 @@ export function AdminProblemsManager({
                         difficulty: e.target.value as 'easy' | 'medium',
                       })
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
                     <option value="easy">ง่าย</option>
                     <option value="medium">ปานกลาง</option>
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block font-semibold text-slate-700">คะแนนเต็ม</label>
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                    คะแนนเต็ม
+                  </label>
                   <input
                     type="number"
                     min={1}
@@ -534,15 +546,15 @@ export function AdminProblemsManager({
                     onChange={(e) =>
                       setForm({ ...form, points: Number(e.target.value) || 10 })
                     }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div className="sm:col-span-5">
-                  <label className="mb-1 block font-semibold text-slate-700">
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
                     ไลบรารีเสริมที่ต้องโหลดในเบราว์เซอร์
                   </label>
                   <div className="flex items-center gap-4 py-1.5">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-slate-700">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
                       <input
                         type="checkbox"
                         checked={form.packages.includes('numpy')}
@@ -550,7 +562,7 @@ export function AdminProblemsManager({
                       />
                       numpy
                     </label>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-slate-700">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
                       <input
                         type="checkbox"
                         checked={form.packages.includes('pandas')}
@@ -564,7 +576,7 @@ export function AdminProblemsManager({
 
               {/* Description */}
               <div>
-                <label className="mb-1 block font-semibold text-slate-700">
+                <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
                   คำอธิบายโจทย์ * (รองรับ **ตัวหนา**, `โค้ด`, และ ```บล็อกโค้ด```)
                 </label>
                 <textarea
@@ -573,25 +585,25 @@ export function AdminProblemsManager({
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   placeholder="อธิบายรายละเอียดโจทย์ รูปแบบ Input และ Output ที่ต้องการ..."
-                  className="w-full rounded-xl border border-slate-300 p-3 text-xs leading-relaxed outline-none focus:border-indigo-500"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs leading-relaxed text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               {/* Starter & Solution Code */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block font-semibold text-slate-700">
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
                     โค้ดตั้งต้น (Starter Code)
                   </label>
                   <textarea
                     rows={5}
                     value={form.starterCode}
                     onChange={(e) => setForm({ ...form, starterCode: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-slate-900 p-3 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-900 p-3 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-semibold text-slate-700">
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
                     โค้ดเฉลยอ้างอิง (Solution Code)
                   </label>
                   <textarea
@@ -599,16 +611,16 @@ export function AdminProblemsManager({
                     value={form.solutionCode}
                     onChange={(e) => setForm({ ...form, solutionCode: e.target.value })}
                     placeholder="# โค้ดเฉลยสำหรับเพื่อนกดดูตอนติด หรือ Admin เทียบดู"
-                    className="w-full rounded-xl border border-slate-300 bg-slate-900 p-3 font-mono text-xs text-emerald-200 outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-900 p-3 font-mono text-xs text-emerald-200 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950"
                   />
                 </div>
               </div>
 
               {/* Sample Data Files (for File I/O / NumPy / Pandas) */}
-              <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3.5">
+              <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3.5 dark:border-sky-900/60 dark:bg-sky-950/20">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-bold text-sky-900">
-                    <FileSpreadsheet className="h-4 w-4 text-sky-600" />
+                  <span className="flex items-center gap-1.5 font-bold text-sky-900 dark:text-sky-200">
+                    <FileSpreadsheet className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                     ไฟล์ข้อมูลจำลอง (.txt / .csv) — สำหรับข้อ File I/O, NumPy, Pandas
                   </span>
                   <button
@@ -622,7 +634,7 @@ export function AdminProblemsManager({
                         ],
                       }))
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-sky-700 shadow-2xs hover:bg-sky-50"
+                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-sky-700 shadow-2xs hover:bg-sky-50 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700"
                   >
                     <Plus className="h-3 w-3" />
                     เพิ่มไฟล์จำลอง
@@ -630,7 +642,7 @@ export function AdminProblemsManager({
                 </div>
 
                 {form.sampleFiles.length === 0 ? (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     ยังไม่มีไฟล์จำลอง (ถ้าเป็นโจทย์รับค่า input() ทั่วไปไม่ต้องเพิ่มไฟล์)
                   </p>
                 ) : (
@@ -638,7 +650,7 @@ export function AdminProblemsManager({
                     {form.sampleFiles.map((file, fIdx) => (
                       <div
                         key={fIdx}
-                        className="rounded-xl border border-sky-200 bg-white p-3"
+                        className="rounded-xl border border-sky-200 bg-white p-3 dark:border-sky-900/60 dark:bg-slate-900"
                       >
                         <div className="mb-2 flex items-center gap-2">
                           <input
@@ -650,7 +662,7 @@ export function AdminProblemsManager({
                               setForm({ ...form, sampleFiles: next });
                             }}
                             placeholder="ชื่อไฟล์ เช่น sales.csv"
-                            className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+                            className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
                           <button
                             type="button"
@@ -660,7 +672,7 @@ export function AdminProblemsManager({
                                 sampleFiles: form.sampleFiles.filter((_, i) => i !== fIdx),
                               })
                             }
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -674,7 +686,7 @@ export function AdminProblemsManager({
                             setForm({ ...form, sampleFiles: next });
                           }}
                           placeholder="เนื้อหาภายในไฟล์..."
-                          className="w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"
+                          className="w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                         />
                       </div>
                     ))}
@@ -683,9 +695,9 @@ export function AdminProblemsManager({
               </div>
 
               {/* Test Cases */}
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-3.5">
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
                 <div className="mb-2.5 flex items-center justify-between">
-                  <span className="font-bold text-indigo-950">
+                  <span className="font-bold text-indigo-950 dark:text-indigo-200">
                     ชุดทดสอบ (Test Cases) * — มี {form.testCases.length} เคส
                   </span>
                   <button
@@ -710,7 +722,7 @@ export function AdminProblemsManager({
                   {form.testCases.map((tc, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl border border-slate-200 bg-white p-3"
+                      className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
                     >
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-1 items-center gap-2">
@@ -724,12 +736,12 @@ export function AdminProblemsManager({
                               setForm({ ...form, testCases: next });
                             }}
                             placeholder="ชื่อเคส เช่น เคสปกติ"
-                            className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs"
+                            className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
                         </div>
 
                         <div className="flex items-center gap-3">
-                          <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-slate-600">
+                          <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300">
                             <input
                               type="checkbox"
                               checked={tc.hidden}
@@ -752,7 +764,7 @@ export function AdminProblemsManager({
                                 };
                                 setForm({ ...form, testCases: next });
                               }}
-                              className="rounded-lg border border-slate-300 px-2 py-1 text-[11px]"
+                              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                             >
                               <option value="stdout">ตรวจจาก print()</option>
                               <option value="file">ตรวจไฟล์ที่เขียน</option>
@@ -767,7 +779,7 @@ export function AdminProblemsManager({
                                   testCases: form.testCases.filter((_, i) => i !== idx),
                                 })
                               }
-                              className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -778,7 +790,7 @@ export function AdminProblemsManager({
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         {form.mode === 'function' ? (
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                               โค้ดเรียกฟังก์ชันเพื่อตรวจ (เช่น print(is_prime(7)))
                             </label>
                             <textarea
@@ -792,12 +804,12 @@ export function AdminProblemsManager({
                                 };
                                 setForm({ ...form, testCases: next });
                               }}
-                              className="w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"
+                              className="w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                             />
                           </div>
                         ) : (
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                               Input ที่ส่งเข้า input() (เว้นว่างได้ถ้าอ่านจากไฟล์)
                             </label>
                             <textarea
@@ -808,7 +820,7 @@ export function AdminProblemsManager({
                                 next[idx] = { ...next[idx], stdin: e.target.value };
                                 setForm({ ...form, testCases: next });
                               }}
-                              className="w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"
+                              className="w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                             />
                           </div>
                         )}
@@ -827,7 +839,7 @@ export function AdminProblemsManager({
                                 setForm({ ...form, testCases: next });
                               }}
                               placeholder="ชื่อไฟล์ที่เพื่อนต้องเขียน เช่น passed.txt"
-                              className="w-full rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs"
+                              className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                             />
                             <textarea
                               rows={2}
@@ -841,12 +853,12 @@ export function AdminProblemsManager({
                                 setForm({ ...form, testCases: next });
                               }}
                               placeholder="เนื้อหาที่ถูกต้องภายในไฟล์..."
-                              className="w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"
+                              className="w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                             />
                           </div>
                         ) : (
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                               Output ที่ถูกต้อง (Expected Output) *
                             </label>
                             <textarea
@@ -860,7 +872,7 @@ export function AdminProblemsManager({
                                 };
                                 setForm({ ...form, testCases: next });
                               }}
-                              className="w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"
+                              className="w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                             />
                           </div>
                         )}
@@ -872,7 +884,7 @@ export function AdminProblemsManager({
 
               {/* Progressive Hints */}
               <div className="space-y-2">
-                <label className="block font-semibold text-slate-700">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300">
                   คำใบ้ทีละขั้น (ไม่บังคับ — เว้นว่างได้)
                 </label>
                 {form.hints.map((hint, hIdx) => (
@@ -886,18 +898,18 @@ export function AdminProblemsManager({
                       setForm({ ...form, hints: next });
                     }}
                     placeholder={`คำใบ้ที่ ${hIdx + 1}...`}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 ))}
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-950">
               <button
                 type="button"
                 onClick={() => setIsEditorOpen(false)}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               >
                 ยกเลิก
               </button>
@@ -920,25 +932,27 @@ export function AdminProblemsManager({
 
       {/* JSON Import Modal */}
       {isImportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs">
+          <div className="flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">นำเข้าโจทย์จาก JSON</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  นำเข้าโจทย์จาก JSON
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   วาง JSON ของโจทย์ 1 ข้อ (Object) หรือหลายข้อพร้อมกัน (Array)
                 </p>
               </div>
               <button
                 onClick={() => setIsImportOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="space-y-3 p-5">
               {importError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-300">
                   {importError}
                 </div>
               )}
@@ -947,12 +961,12 @@ export function AdminProblemsManager({
                 value={importJsonText}
                 onChange={(e) => setImportJsonText(e.target.value)}
                 placeholder={`{\n  "title": "บวกเลขสองตัว",\n  "category": "9. แนวข้อสอบเพิ่มเติม",\n  "orderIndex": 26,\n  "mode": "io",\n  "description": "รับเลข 2 ตัวแล้วพิมพ์ผลบวก",\n  "testCases": [\n    { "id": "tc1", "label": "เคส 1", "stdin": "3\\n5\\n", "expectedStdout": "8" }\n  ]\n}`}
-                className="w-full rounded-xl border border-slate-300 bg-slate-900 p-3 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border border-slate-300 bg-slate-900 p-3 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950"
               />
               <div className="flex justify-end gap-2">
                 <button
                   onClick={() => setIsImportOpen(false)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                 >
                   ยกเลิก
                 </button>
