@@ -90,6 +90,34 @@ export const api = {
   getProblem: (id: string) =>
     request<{ problem: ProblemDetail; studentState: StudentState }>(`/problems/${encodeURIComponent(id)}`),
 
+  runCpp: (
+    code: string,
+    testCases: Array<{
+      id: string;
+      stdin?: string;
+      files?: Record<string, string>;
+      readOutputFile?: string;
+    }>
+  ) =>
+    request<{
+      compiled: boolean;
+      compileError?: string;
+      compileMs?: number;
+      results: Array<{
+        id: string;
+        stdout: string;
+        stderr: string;
+        error: string | null;
+        timedOut: boolean;
+        fileExists: boolean;
+        fileContent: string | null;
+        executionMs: number;
+      }>;
+    }>('/run/cpp', {
+      method: 'POST',
+      body: JSON.stringify({ code, testCases }),
+    }),
+
   submitResult: (payload: {
     problemId: string;
     code: string;

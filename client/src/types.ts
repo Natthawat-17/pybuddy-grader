@@ -1,3 +1,4 @@
+export type ProblemLanguage = 'python' | 'cpp';
 export type ProblemMode = 'io' | 'function' | 'file' | 'data';
 
 export interface TestCase {
@@ -18,6 +19,7 @@ export interface TestCase {
 export interface ProblemSummary {
   id: string;
   orderIndex: number;
+  language: ProblemLanguage;
   category: string;
   title: string;
   difficulty: 'easy' | 'medium';
@@ -39,6 +41,7 @@ export interface ProblemSummary {
 export interface ProblemDetail {
   id: string;
   orderIndex: number;
+  language: ProblemLanguage;
   category: string;
   title: string;
   difficulty: 'easy' | 'medium';
@@ -96,6 +99,7 @@ export interface AdminOverview {
   problems: Array<{
     id: string;
     orderIndex: number;
+    language?: ProblemLanguage;
     category: string;
     title: string;
     difficulty: string;

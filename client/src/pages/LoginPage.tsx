@@ -45,7 +45,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         <div className="space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
             <Sparkles className="h-3.5 w-3.5" />
-            ฝึก Python เตรียมสอบสำหรับมือใหม่
+            ฝึก Python & C++ เตรียมสอบสำหรับมือใหม่
           </div>
           <h1 className="text-3xl font-bold leading-tight text-slate-900 sm:text-4xl dark:text-white">
             เขียนโค้ดได้เลยบนเว็บ
@@ -54,8 +54,8 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             </span>
           </h1>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            รวมโจทย์ฝึกหัดตั้งแต่พื้นฐาน ตัวแปร, เงื่อนไข, ลูป, List/Dict, Function
-            ไปจนถึง <strong>File I/O, NumPy และ Pandas</strong> พร้อมคำแปล Error ภาษาไทยและคำใบ้ทีละขั้น
+            รวมโจทย์ฝึกหัดทั้ง <strong>Python</strong> (พื้นฐาน, File I/O, NumPy, Pandas) และ{' '}
+            <strong>C++17</strong> (cin/cout, vector, STL, fstream) พร้อมคำแปล Error ภาษาไทยและคำใบ้ทีละขั้น
           </p>
 
           <div className="grid grid-cols-2 gap-3 pt-1">

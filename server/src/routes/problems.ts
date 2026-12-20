@@ -8,6 +8,7 @@ export const problemsRouter = Router();
 interface ProblemRow {
   id: string;
   order_index: number;
+  language?: string;
   category: string;
   title: string;
   difficulty: 'easy' | 'medium';
@@ -27,6 +28,7 @@ export function rowToProblem(row: ProblemRow): Problem {
   return {
     id: row.id,
     orderIndex: row.order_index,
+    language: row.language === 'cpp' ? 'cpp' : 'python',
     category: row.category,
     title: row.title,
     difficulty: row.difficulty,
@@ -85,6 +87,7 @@ problemsRouter.get('/', optionalAuth, async (req: AuthedRequest, res) => {
     return {
       id: p.id,
       orderIndex: p.orderIndex,
+      language: p.language ?? 'python',
       category: p.category,
       title: p.title,
       difficulty: p.difficulty,

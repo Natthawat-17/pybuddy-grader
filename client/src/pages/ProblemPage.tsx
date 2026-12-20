@@ -29,6 +29,7 @@ import { TestResultsPanel } from '../components/TestResultsPanel';
 import { pyodideRunner, type PyodideEngineStatus } from '../utils/pyodideRunner';
 import { compareOutputs } from '../utils/diff';
 import { translatePythonError } from '../utils/errorTranslator';
+import { translateCppError } from '../utils/cppErrorTranslator';
 
 type ConsoleTab = 'results' | 'playground';
 
@@ -152,6 +153,52 @@ export function ProblemPage() {
           ? problem.sampleFiles
           : (firstTc?.files ?? {});
 
+      if (problem.language === 'cpp') {
+        const res = await api.runCpp(code, [
+          {
+            id: 'custom',
+            stdin: customInput,
+            files: filesToMount,
+            readOutputFile: firstTc?.expectedFile?.name,
+          },
+        ]);
+
+        if (!res.compiled) {
+          const errMsg = res.compileError || 'Compile Error';
+          setCustomOutput({
+            stdout: '',
+            errorRaw: errMsg,
+            friendly: translateCppError(errMsg),
+            executionMs: res.compileMs ?? 0,
+          });
+          return;
+        }
+
+        const out = res.results[0];
+        if (out?.error) {
+          setCustomOutput({
+            stdout: out.stdout,
+            errorRaw: out.error,
+            friendly: translateCppError(out.error),
+            executionMs: out.executionMs,
+          });
+        } else {
+          let displayOut = out?.stdout ?? '';
+          if (firstTc?.expectedFile?.name) {
+            displayOut +=
+              (displayOut ? '\n\n' : '') +
+              (out?.fileExists
+                ? `--- เนื้อหาไฟล์ ${firstTc.expectedFile.name} ---\n${out.fileContent ?? ''}`
+                : `(ยังไม่พบไฟล์ ${firstTc.expectedFile.name} ที่ถูกสร้างขึ้น)`);
+          }
+          setCustomOutput({
+            stdout: displayOut || '(โปรแกรมทำงานจบโดยไม่มีข้อความพิมพ์ออกมา)',
+            executionMs: out?.executionMs ?? 0,
+          });
+        }
+        return;
+      }
+
       const out = await pyodideRunner.run({
         code,
         stdin: customInput,
@@ -183,6 +230,15 @@ export function ProblemPage() {
           executionMs: out.executionMs,
         });
       }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการรันโค้ด';
+      setCustomOutput({
+        stdout: '',
+        errorRaw: msg,
+        friendly:
+          problem.language === 'cpp' ? translateCppError(msg) : translatePythonError(msg),
+        executionMs: 0,
+      });
     } finally {
       setRunning(false);
     }
@@ -197,89 +253,201 @@ export function ProblemPage() {
     let totalMs = 0;
 
     try {
-      for (const tc of problem.testCases) {
-        const filesToMount = tc.files ?? problem.sampleFiles ?? {};
-        const out = await pyodideRunner.run({
+      if (problem.language === 'cpp') {
+        const res = await api.runCpp(
           code,
-          stdin: tc.stdin ?? '',
-          files: filesToMount,
-          packages: problem.packages,
-          functionTestCode: tc.functionTestCode,
-          readOutputFile: tc.expectedFile?.name,
-          timeoutMs: 5000,
-        });
-        totalMs += out.executionMs;
+          problem.testCases.map((tc) => ({
+            id: tc.id,
+            stdin: tc.stdin ?? '',
+            files: tc.files ?? problem.sampleFiles ?? {},
+            readOutputFile: tc.expectedFile?.name,
+          }))
+        );
 
-        if (out.timedOut) {
-          caseResults.push({
-            testCaseId: tc.id,
-            label: tc.label,
-            hidden: Boolean(tc.hidden),
-            passed: false,
-            status: 'TLE',
-            stdin: tc.stdin,
-            expected: tc.expectedFile ? tc.expectedFile.content : (tc.expectedStdout ?? ''),
-            actual: '',
-            targetFileName: tc.expectedFile?.name,
-            errorRaw: out.error ?? 'TIMEOUT_EXCEEDED',
-            friendlyError: translatePythonError('TIMEOUT_EXCEEDED'),
-            executionMs: out.executionMs,
-          });
-          continue;
-        }
-
-        if (out.error) {
-          caseResults.push({
-            testCaseId: tc.id,
-            label: tc.label,
-            hidden: Boolean(tc.hidden),
-            passed: false,
-            status: 'RE',
-            stdin: tc.stdin,
-            expected: tc.expectedFile ? tc.expectedFile.content : (tc.expectedStdout ?? ''),
-            actual: out.stdout,
-            targetFileName: tc.expectedFile?.name,
-            errorRaw: out.error,
-            friendlyError: translatePythonError(out.error),
-            executionMs: out.executionMs,
-          });
-          continue;
-        }
-
-        if (tc.expectedFile) {
-          const actualFileText = out.fileExists ? (out.fileContent ?? '') : '';
-          const passed =
-            out.fileExists &&
-            compareOutputs(tc.expectedFile.content, actualFileText, tc.numericTolerance);
-
-          caseResults.push({
-            testCaseId: tc.id,
-            label: tc.label,
-            hidden: Boolean(tc.hidden),
-            passed,
-            status: passed ? 'AC' : 'WA',
-            stdin: tc.stdin,
-            expected: tc.expectedFile.content,
-            actual: out.fileExists
-              ? actualFileText
-              : `(ไม่พบไฟล์ ${tc.expectedFile.name} — เช็กว่าได้เปิดไฟล์โหมด "w" ด้วยชื่อนี้หรือไม่)`,
-            targetFileName: tc.expectedFile.name,
-            executionMs: out.executionMs,
-          });
+        if (!res.compiled) {
+          const errMsg = res.compileError || 'Compile Error';
+          const friendly = translateCppError(errMsg);
+          for (const tc of problem.testCases) {
+            caseResults.push({
+              testCaseId: tc.id,
+              label: tc.label,
+              hidden: Boolean(tc.hidden),
+              passed: false,
+              status: 'RE',
+              stdin: tc.stdin,
+              expected: tc.expectedFile ? tc.expectedFile.content : (tc.expectedStdout ?? ''),
+              actual: '',
+              targetFileName: tc.expectedFile?.name,
+              errorRaw: errMsg,
+              friendlyError: friendly,
+              executionMs: res.compileMs ?? 0,
+            });
+          }
         } else {
-          const expected = tc.expectedStdout ?? '';
-          const passed = compareOutputs(expected, out.stdout, tc.numericTolerance);
-          caseResults.push({
-            testCaseId: tc.id,
-            label: tc.label,
-            hidden: Boolean(tc.hidden),
-            passed,
-            status: passed ? 'AC' : 'WA',
-            stdin: tc.stdin,
-            expected,
-            actual: out.stdout,
-            executionMs: out.executionMs,
+          for (let i = 0; i < problem.testCases.length; i++) {
+            const tc = problem.testCases[i];
+            const out = res.results[i];
+            totalMs += out?.executionMs ?? 0;
+
+            if (out?.timedOut) {
+              caseResults.push({
+                testCaseId: tc.id,
+                label: tc.label,
+                hidden: Boolean(tc.hidden),
+                passed: false,
+                status: 'TLE',
+                stdin: tc.stdin,
+                expected: tc.expectedFile ? tc.expectedFile.content : (tc.expectedStdout ?? ''),
+                actual: '',
+                targetFileName: tc.expectedFile?.name,
+                errorRaw: out.error ?? 'TIMEOUT_EXCEEDED',
+                friendlyError: translateCppError('TIMEOUT_EXCEEDED'),
+                executionMs: out.executionMs,
+              });
+              continue;
+            }
+
+            if (out?.error) {
+              caseResults.push({
+                testCaseId: tc.id,
+                label: tc.label,
+                hidden: Boolean(tc.hidden),
+                passed: false,
+                status: 'RE',
+                stdin: tc.stdin,
+                expected: tc.expectedFile ? tc.expectedFile.content : (tc.expectedStdout ?? ''),
+                actual: out.stdout,
+                targetFileName: tc.expectedFile?.name,
+                errorRaw: out.error,
+                friendlyError: translateCppError(out.error),
+                executionMs: out.executionMs,
+              });
+              continue;
+            }
+
+            if (tc.expectedFile) {
+              const actualFileText = out?.fileExists ? (out.fileContent ?? '') : '';
+              const passed =
+                Boolean(out?.fileExists) &&
+                compareOutputs(tc.expectedFile.content, actualFileText, tc.numericTolerance);
+
+              caseResults.push({
+                testCaseId: tc.id,
+                label: tc.label,
+                hidden: Boolean(tc.hidden),
+                passed,
+                status: passed ? 'AC' : 'WA',
+                stdin: tc.stdin,
+                expected: tc.expectedFile.content,
+                actual: out?.fileExists
+                  ? actualFileText
+                  : `(ไม่พบไฟล์ ${tc.expectedFile.name})`,
+                targetFileName: tc.expectedFile.name,
+                executionMs: out?.executionMs ?? 0,
+              });
+            } else {
+              const expected = tc.expectedStdout ?? '';
+              const actual = out?.stdout ?? '';
+              const passed = compareOutputs(expected, actual, tc.numericTolerance);
+              caseResults.push({
+                testCaseId: tc.id,
+                label: tc.label,
+                hidden: Boolean(tc.hidden),
+                passed,
+                status: passed ? 'AC' : 'WA',
+                stdin: tc.stdin,
+                expected,
+                actual,
+                executionMs: out?.executionMs ?? 0,
+              });
+            }
+          }
+        }
+      } else {
+        for (const tc of problem.testCases) {
+          const filesToMount = tc.files ?? problem.sampleFiles ?? {};
+          const out = await pyodideRunner.run({
+            code,
+            stdin: tc.stdin ?? '',
+            files: filesToMount,
+            packages: problem.packages,
+            functionTestCode: tc.functionTestCode,
+            readOutputFile: tc.expectedFile?.name,
+            timeoutMs: 5000,
           });
+          totalMs += out.executionMs;
+
+          if (out.timedOut) {
+            caseResults.push({
+              testCaseId: tc.id,
+              label: tc.label,
+              hidden: Boolean(tc.hidden),
+              passed: false,
+              status: 'TLE',
+              stdin: tc.stdin,
+              expected: tc.expectedFile ? tc.expectedFile.content : (tc.expectedStdout ?? ''),
+              actual: '',
+              targetFileName: tc.expectedFile?.name,
+              errorRaw: out.error ?? 'TIMEOUT_EXCEEDED',
+              friendlyError: translatePythonError('TIMEOUT_EXCEEDED'),
+              executionMs: out.executionMs,
+            });
+            continue;
+          }
+
+          if (out.error) {
+            caseResults.push({
+              testCaseId: tc.id,
+              label: tc.label,
+              hidden: Boolean(tc.hidden),
+              passed: false,
+              status: 'RE',
+              stdin: tc.stdin,
+              expected: tc.expectedFile ? tc.expectedFile.content : (tc.expectedStdout ?? ''),
+              actual: out.stdout,
+              targetFileName: tc.expectedFile?.name,
+              errorRaw: out.error,
+              friendlyError: translatePythonError(out.error),
+              executionMs: out.executionMs,
+            });
+            continue;
+          }
+
+          if (tc.expectedFile) {
+            const actualFileText = out.fileExists ? (out.fileContent ?? '') : '';
+            const passed =
+              out.fileExists &&
+              compareOutputs(tc.expectedFile.content, actualFileText, tc.numericTolerance);
+
+            caseResults.push({
+              testCaseId: tc.id,
+              label: tc.label,
+              hidden: Boolean(tc.hidden),
+              passed,
+              status: passed ? 'AC' : 'WA',
+              stdin: tc.stdin,
+              expected: tc.expectedFile.content,
+              actual: out.fileExists
+                ? actualFileText
+                : `(ไม่พบไฟล์ ${tc.expectedFile.name} — เช็กว่าได้เปิดไฟล์โหมด "w" ด้วยชื่อนี้หรือไม่)`,
+              targetFileName: tc.expectedFile.name,
+              executionMs: out.executionMs,
+            });
+          } else {
+            const expected = tc.expectedStdout ?? '';
+            const passed = compareOutputs(expected, out.stdout, tc.numericTolerance);
+            caseResults.push({
+              testCaseId: tc.id,
+              label: tc.label,
+              hidden: Boolean(tc.hidden),
+              passed,
+              status: passed ? 'AC' : 'WA',
+              stdin: tc.stdin,
+              expected,
+              actual: out.stdout,
+              executionMs: out.executionMs,
+            });
+          }
         }
       }
 
@@ -341,11 +509,14 @@ export function ProblemPage() {
     );
   }
 
-  const currentIdx = allProblems.findIndex((p) => p.id === problem.id);
-  const prevProblem = currentIdx > 0 ? allProblems[currentIdx - 1] : null;
+  const sameLangProblems = allProblems.filter(
+    (p) => (p.language || 'python') === (problem.language || 'python')
+  );
+  const currentIdx = sameLangProblems.findIndex((p) => p.id === problem.id);
+  const prevProblem = currentIdx > 0 ? sameLangProblems[currentIdx - 1] : null;
   const nextProblem =
-    currentIdx >= 0 && currentIdx < allProblems.length - 1
-      ? allProblems[currentIdx + 1]
+    currentIdx >= 0 && currentIdx < sameLangProblems.length - 1
+      ? sameLangProblems[currentIdx + 1]
       : null;
 
   const sampleFileNames = Object.keys(problem.sampleFiles);
@@ -557,9 +728,13 @@ export function ProblemPage() {
           {/* Fixed Single-Row Editor Toolbar (NEVER wraps) */}
           <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-4 text-xs">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="shrink-0 font-mono font-semibold text-slate-200">main.py</span>
+              <span className="shrink-0 font-mono font-semibold text-slate-200">
+                {problem.language === 'cpp' ? 'main.cpp' : 'main.py'}
+              </span>
               <span className="truncate text-[11px]">
-                {engineStatus === 'loading-pyodide' ? (
+                {problem.language === 'cpp' ? (
+                  <span className="text-sky-400">● C++17 (g++)</span>
+                ) : engineStatus === 'loading-pyodide' ? (
                   <span className="inline-flex items-center gap-1 text-indigo-300">
                     <Loader2 className="h-3 w-3 animate-spin" />
                     กำลังเตรียม Python...
@@ -615,7 +790,11 @@ export function ProblemPage() {
 
           {/* Code Editor Area (LOCKED height: never shifts when results change) */}
           <div className="h-[340px] min-h-0 lg:h-auto lg:flex-[1.15]">
-            <CodeEditor value={code} onChange={handleCodeChange} />
+            <CodeEditor
+              value={code}
+              onChange={handleCodeChange}
+              language={problem.language || 'python'}
+            />
           </div>
 
           {/* Fixed Bottom Console Area (Tabbed: Test Results / Playground) */}

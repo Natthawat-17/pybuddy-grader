@@ -1,16 +1,17 @@
 import { getDb } from './db.js';
 import { problemsPart1 } from './data/problemsPart1.js';
 import { problemsPart2 } from './data/problemsPart2.js';
+import { problemsCpp } from './data/problemsCpp.js';
 
-export const allSeedProblems = [...problemsPart1, ...problemsPart2];
+export const allSeedProblems = [...problemsPart1, ...problemsPart2, ...problemsCpp];
 
 export async function seedProblems(): Promise<void> {
   const sql = `
     INSERT OR IGNORE INTO problems (
-      id, order_index, category, title, difficulty, mode,
+      id, order_index, language, category, title, difficulty, mode,
       packages_json, description, starter_code, sample_files_json,
       test_cases_json, hints_json, solution_code, source_note, points
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
   await getDb().execBatch(
@@ -19,6 +20,7 @@ export async function seedProblems(): Promise<void> {
       args: [
         p.id,
         p.orderIndex,
+        p.language ?? 'python',
         p.category,
         p.title,
         p.difficulty,

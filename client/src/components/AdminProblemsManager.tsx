@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
-import type { ProblemDetail, ProblemMode, TestCase } from '../types';
+import type { ProblemDetail, ProblemLanguage, ProblemMode, TestCase } from '../types';
 
 interface AdminProblemsManagerProps {
   adminToken: string;
@@ -27,7 +27,23 @@ const DEFAULT_CATEGORIES = [
   '7. File I/O',
   '8. NumPy & Pandas',
   '9. แนวข้อสอบเพิ่มเติม',
+  'C++ 1. Basics & I/O',
+  'C++ 2. Conditions & Loops',
+  'C++ 3. Arrays, Vectors & Strings',
+  'C++ 4. Functions & STL',
+  'C++ 5. File I/O (fstream)',
 ];
+
+const CPP_STARTER_TEMPLATE = `#include <iostream>
+using namespace std;
+
+int main() {
+    // เขียนโค้ด C++ ของคุณที่นี่
+    return 0;
+}
+`;
+
+const PY_STARTER_TEMPLATE = '# เขียนโค้ด Python ของคุณที่นี่\n';
 
 interface EditableFile {
   name: string;
@@ -65,6 +81,7 @@ function problemToFormState(p?: ProblemDetail, nextOrder = 26) {
     return {
       id: '',
       orderIndex: nextOrder,
+      language: 'python' as ProblemLanguage,
       category: '9. แนวข้อสอบเพิ่มเติม',
       title: '',
       difficulty: 'easy' as 'easy' | 'medium',
@@ -73,7 +90,7 @@ function problemToFormState(p?: ProblemDetail, nextOrder = 26) {
       points: 10,
       sourceNote: 'เพิ่มโดย Admin',
       description: '',
-      starterCode: '# เขียนโค้ด Python ของคุณที่นี่\n',
+      starterCode: PY_STARTER_TEMPLATE,
       solutionCode: '',
       hints: ['', '', ''],
       sampleFiles: [] as EditableFile[],
@@ -103,6 +120,7 @@ function problemToFormState(p?: ProblemDetail, nextOrder = 26) {
   return {
     id: p.id,
     orderIndex: p.orderIndex,
+    language: (p.language || 'python') as ProblemLanguage,
     category: p.category,
     title: p.title,
     difficulty: p.difficulty,
@@ -237,6 +255,7 @@ export function AdminProblemsManager({
       await api.saveAdminProblem(adminToken, {
         id: form.id.trim() || undefined,
         orderIndex: Number(form.orderIndex) || 99,
+        language: form.language,
         category: form.category.trim(),
         title: form.title.trim(),
         difficulty: form.difficulty,
@@ -375,7 +394,18 @@ export function AdminProblemsManager({
                       {p.orderIndex}
                     </td>
                     <td className="px-3 py-2.5">
-                      <p className="font-bold text-slate-900 dark:text-slate-100">{p.title}</p>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                            p.language === 'cpp'
+                              ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300'
+                              : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
+                          }`}
+                        >
+                          {p.language === 'cpp' ? 'C++' : 'PY'}
+                        </span>
+                        <p className="font-bold text-slate-900 dark:text-slate-100">{p.title}</p>
+                      </div>
                       <p className="font-mono text-[10px] text-slate-400 dark:text-slate-500">{p.id}</p>
                     </td>
                     <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">{p.category}</td>
@@ -499,6 +529,38 @@ export function AdminProblemsManager({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                    ภาษา *
+                  </label>
+                  <select
+                    value={form.language}
+                    onChange={(e) => {
+                      const nextLang = e.target.value as ProblemLanguage;
+                      setForm((prev) => ({
+                        ...prev,
+                        language: nextLang,
+                        packages: nextLang === 'cpp' ? [] : prev.packages,
+                        mode:
+                          nextLang === 'cpp' && (prev.mode === 'data' || prev.mode === 'function')
+                            ? 'io'
+                            : prev.mode,
+                        starterCode:
+                          !isEditingExisting &&
+                          (prev.starterCode === PY_STARTER_TEMPLATE ||
+                            prev.starterCode === CPP_STARTER_TEMPLATE)
+                            ? nextLang === 'cpp'
+                              ? CPP_STARTER_TEMPLATE
+                              : PY_STARTER_TEMPLATE
+                            : prev.starterCode,
+                      }));
+                    }}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    <option value="python">🐍 Python</option>
+                    <option value="cpp">⚙️ C++17</option>
+                  </select>
+                </div>
                 <div className="sm:col-span-3">
                   <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
                     โหมดการตรวจ
@@ -510,10 +572,14 @@ export function AdminProblemsManager({
                     }
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
-                    <option value="io">Standard I/O (input/print)</option>
-                    <option value="function">Function (เขียน def)</option>
+                    <option value="io">Standard I/O (input/print หรือ cin/cout)</option>
+                    {form.language === 'python' && (
+                      <option value="function">Function (เขียน def)</option>
+                    )}
                     <option value="file">File I/O (อ่าน/เขียนไฟล์)</option>
-                    <option value="data">NumPy / Pandas</option>
+                    {form.language === 'python' && (
+                      <option value="data">NumPy / Pandas</option>
+                    )}
                   </select>
                 </div>
                 <div className="sm:col-span-2">
@@ -549,28 +615,34 @@ export function AdminProblemsManager({
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
-                <div className="sm:col-span-5">
+                <div className="sm:col-span-3">
                   <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
-                    ไลบรารีเสริมที่ต้องโหลดในเบราว์เซอร์
+                    {form.language === 'cpp' ? 'คอมไพเลอร์' : 'ไลบรารีเสริม'}
                   </label>
-                  <div className="flex items-center gap-4 py-1.5">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
-                      <input
-                        type="checkbox"
-                        checked={form.packages.includes('numpy')}
-                        onChange={() => handleTogglePackage('numpy')}
-                      />
-                      numpy
-                    </label>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
-                      <input
-                        type="checkbox"
-                        checked={form.packages.includes('pandas')}
-                        onChange={() => handleTogglePackage('pandas')}
-                      />
-                      pandas
-                    </label>
-                  </div>
+                  {form.language === 'cpp' ? (
+                    <p className="py-2 font-mono text-[11px] text-sky-600 dark:text-sky-400">
+                      g++ -std=c++17 -O2
+                    </p>
+                  ) : (
+                    <div className="flex items-center gap-3 py-1.5">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={form.packages.includes('numpy')}
+                          onChange={() => handleTogglePackage('numpy')}
+                        />
+                        numpy
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={form.packages.includes('pandas')}
+                          onChange={() => handleTogglePackage('pandas')}
+                        />
+                        pandas
+                      </label>
+                    </div>
+                  )}
                 </div>
               </div>
 

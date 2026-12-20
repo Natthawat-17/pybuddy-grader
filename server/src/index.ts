@@ -9,6 +9,7 @@ import { authRouter } from './routes/auth.js';
 import { problemsRouter } from './routes/problems.js';
 import { submissionsRouter } from './routes/submissions.js';
 import { adminRouter } from './routes/admin.js';
+import { cppRunnerRouter, isGppAvailable } from './routes/cppRunner.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,14 +22,17 @@ async function bootstrap() {
   app.use(cors());
   app.use(express.json({ limit: '2mb' }));
 
+  const cppReady = isGppAvailable();
+
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, dbMode: db.mode, time: new Date().toISOString() });
+    res.json({ ok: true, dbMode: db.mode, cppReady, time: new Date().toISOString() });
   });
 
   app.use('/api/auth', authRouter);
   app.use('/api/problems', problemsRouter);
   app.use('/api/submissions', submissionsRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/run', cppRunnerRouter);
 
   // Serve built React frontend when present (single-server production mode)
   const clientDist = path.resolve(__dirname, '../../client/dist');

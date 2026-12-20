@@ -155,6 +155,7 @@ export async function initDatabase(): Promise<AsyncDb> {
       sql: `CREATE TABLE IF NOT EXISTS problems (
         id TEXT PRIMARY KEY,
         order_index INTEGER NOT NULL,
+        language TEXT NOT NULL DEFAULT 'python',
         category TEXT NOT NULL,
         title TEXT NOT NULL,
         difficulty TEXT NOT NULL,
@@ -193,6 +194,13 @@ export async function initDatabase(): Promise<AsyncDb> {
         ON submissions(user_id, problem_id, created_at DESC)`,
     },
   ]);
+
+  // Safe schema migration for existing Turso/SQLite databases
+  try {
+    await db.run("ALTER TABLE problems ADD COLUMN language TEXT NOT NULL DEFAULT 'python'");
+  } catch {
+    // Column already exists
+  }
 
   const defaultRoomCode = (process.env.ROOM_CODE || 'PY101').trim().toUpperCase();
   const defaultAdminPassword = process.env.ADMIN_PASSWORD || 'admin1234';
