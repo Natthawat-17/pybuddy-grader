@@ -30,6 +30,7 @@ import { pyodideRunner, type PyodideEngineStatus } from '../utils/pyodideRunner'
 import { compareOutputs } from '../utils/diff';
 import { translatePythonError } from '../utils/errorTranslator';
 import { translateCppError } from '../utils/cppErrorTranslator';
+import { getTrackMeta } from '../utils/tracks';
 
 type ConsoleTab = 'results' | 'playground';
 
@@ -509,15 +510,16 @@ export function ProblemPage() {
     );
   }
 
-  const sameLangProblems = allProblems.filter(
-    (p) => (p.language || 'python') === (problem.language || 'python')
+  const sameTrackProblems = allProblems.filter(
+    (p) => (p.track || 'eng-python') === (problem.track || 'eng-python')
   );
-  const currentIdx = sameLangProblems.findIndex((p) => p.id === problem.id);
-  const prevProblem = currentIdx > 0 ? sameLangProblems[currentIdx - 1] : null;
+  const currentIdx = sameTrackProblems.findIndex((p) => p.id === problem.id);
+  const prevProblem = currentIdx > 0 ? sameTrackProblems[currentIdx - 1] : null;
   const nextProblem =
-    currentIdx >= 0 && currentIdx < sameLangProblems.length - 1
-      ? sameLangProblems[currentIdx + 1]
+    currentIdx >= 0 && currentIdx < sameTrackProblems.length - 1
+      ? sameTrackProblems[currentIdx + 1]
       : null;
+  const trackMeta = getTrackMeta(problem.track);
 
   const sampleFileNames = Object.keys(problem.sampleFiles);
   const passedCount = results.filter((r) => r.passed).length;
@@ -534,7 +536,12 @@ export function ProblemPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             โจทย์ทั้งหมด
           </Link>
-          <span className="hidden shrink-0 rounded-lg bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 sm:inline-block dark:bg-indigo-500/20 dark:text-indigo-300">
+          <span
+            className={`hidden shrink-0 rounded-lg px-2.5 py-1 font-semibold md:inline-block ${trackMeta.badgeClass}`}
+          >
+            {trackMeta.shortLabel}
+          </span>
+          <span className="hidden shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 sm:inline-block dark:bg-slate-800 dark:text-slate-300">
             {problem.category}
           </span>
           <span className="truncate font-semibold text-slate-800 dark:text-slate-100">

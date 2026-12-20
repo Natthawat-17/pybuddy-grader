@@ -9,6 +9,7 @@ interface ProblemRow {
   id: string;
   order_index: number;
   language?: string;
+  track?: string;
   category: string;
   title: string;
   difficulty: 'easy' | 'medium';
@@ -25,10 +26,12 @@ interface ProblemRow {
 }
 
 export function rowToProblem(row: ProblemRow): Problem {
+  const language = row.language === 'cpp' ? 'cpp' : 'python';
   return {
     id: row.id,
     orderIndex: row.order_index,
-    language: row.language === 'cpp' ? 'cpp' : 'python',
+    language,
+    track: row.track || (language === 'cpp' ? 'rai-cmu-cpp' : 'eng-python'),
     category: row.category,
     title: row.title,
     difficulty: row.difficulty,
@@ -88,6 +91,7 @@ problemsRouter.get('/', optionalAuth, async (req: AuthedRequest, res) => {
       id: p.id,
       orderIndex: p.orderIndex,
       language: p.language ?? 'python',
+      track: p.track ?? (p.language === 'cpp' ? 'rai-cmu-cpp' : 'eng-python'),
       category: p.category,
       title: p.title,
       difficulty: p.difficulty,

@@ -17,6 +17,7 @@ import {
 import { api } from '../api/client';
 import type { AdminCodeInspection, AdminOverview } from '../types';
 import { AdminProblemsManager } from '../components/AdminProblemsManager';
+import { KNOWN_TRACKS } from '../utils/tracks';
 
 const ADMIN_TOKEN_KEY = 'pybuddy_admin_token_v1';
 
@@ -32,6 +33,7 @@ export function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'scoreboard' | 'problems'>('scoreboard');
+  const [scoreboardTrack, setScoreboardTrack] = useState<string>('ALL');
 
   // Code inspector modal
   const [inspecting, setInspecting] = useState<AdminCodeInspection | null>(null);
@@ -183,10 +185,40 @@ export function AdminPage() {
     );
   }
 
+  const filteredProblems = overview
+    ? scoreboardTrack === 'ALL'
+      ? overview.problems
+      : overview.problems.filter((p) => (p.track || 'eng-python') === scoreboardTrack)
+    : [];
+
+  const filteredMaxScore = filteredProblems.reduce((acc, p) => acc + p.points, 0);
+
+  const filteredStudents = overview
+    ? overview.students
+        .map((st) => {
+          let totalScore = 0;
+          let solvedCount = 0;
+          for (const p of filteredProblems) {
+            const cell = overview.matrix[`${st.id}:${p.id}`];
+            if (cell) {
+              totalScore += cell.bestScore;
+              if (cell.isSolved) solvedCount += 1;
+            }
+          }
+          return { ...st, displayScore: totalScore, displaySolved: solvedCount };
+        })
+        .sort(
+          (a, b) =>
+            b.displayScore - a.displayScore ||
+            b.displaySolved - a.displaySolved ||
+            a.displayName.localeCompare(b.displayName, 'th')
+        )
+    : [];
+
   const avgScore =
-    overview && overview.students.length > 0
+    filteredStudents.length > 0
       ? Math.round(
-          overview.students.reduce((s, u) => s + u.totalScore, 0) / overview.students.length
+          filteredStudents.reduce((s, u) => s + u.displayScore, 0) / filteredStudents.length
         )
       : 0;
 
@@ -330,6 +362,38 @@ export function AdminPage() {
 
           {overview && (
         <>
+          {/* Group Filter Bar for Scoreboard */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setScoreboardTrack('ALL')}
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                scoreboardTrack === 'ALL'
+                  ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+            >
+              ทุกกรุป ({overview.problems.length} ข้อ)
+            </button>
+            {KNOWN_TRACKS.map((tr) => {
+              const count = overview.problems.filter(
+                (p) => (p.track || 'eng-python') === tr.id
+              ).length;
+              return (
+                <button
+                  key={tr.id}
+                  onClick={() => setScoreboardTrack(tr.id)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    scoreboardTrack === tr.id
+                      ? 'bg-indigo-600 text-white'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {tr.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+
           {/* KPI Cards */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
@@ -345,12 +409,12 @@ export function AdminPage() {
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
               <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <BarChart3 className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
-                คะแนนเฉลี่ยทั้งห้อง
+                คะแนนเฉลี่ยในกรุปที่เลือก
               </p>
               <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
                 {avgScore}{' '}
                 <span className="text-sm font-normal text-slate-400">
-                  / {overview.maxPossibleScore}
+                  / {filteredMaxScore}
                 </span>
               </p>
             </div>
@@ -415,7 +479,7 @@ export function AdminPage() {
                       <th className="min-w-[70px] border-r border-slate-200 px-2 py-2.5 text-center font-bold dark:border-slate-800">
                         ผ่าน
                       </th>
-                      {overview.problems.map((p) => (
+                      {filteredProblems.map((p) => (
                         <th
                           key={p.id}
                           title={`${p.orderIndex}. ${p.title} (${p.category})`}
@@ -431,7 +495,7 @@ export function AdminPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {overview.students.map((st, idx) => (
+                    {filteredStudents.map((st, idx) => (
                       <tr key={st.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                         <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
                           <div className="flex items-center gap-2">
@@ -454,12 +518,12 @@ export function AdminPage() {
                           </div>
                         </td>
                         <td className="border-r border-slate-200 px-2.5 py-2 text-center font-mono font-bold text-indigo-700 dark:border-slate-800 dark:text-indigo-400">
-                          {st.totalScore}
+                          {st.displayScore}
                         </td>
                         <td className="border-r border-slate-200 px-2 py-2 text-center font-mono text-slate-600 dark:border-slate-800 dark:text-slate-300">
-                          {st.solvedCount}/{overview.problems.length}
+                          {st.displaySolved}/{filteredProblems.length}
                         </td>
-                        {overview.problems.map((p) => {
+                        {filteredProblems.map((p) => {
                           const cell = overview.matrix[`${st.id}:${p.id}`];
                           if (!cell) {
                             return (
@@ -510,7 +574,7 @@ export function AdminPage() {
               ภาพรวมอัตราการผ่านแต่ละข้อ (ไว้ดูว่าบทไหนเพื่อนติดเยอะ)
             </h2>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {overview.problems.map((p) => {
+              {filteredProblems.map((p) => {
                 const denom = Math.max(overview.students.length, 1);
                 const pct = Math.round((p.solvedCount / denom) * 100);
                 return (

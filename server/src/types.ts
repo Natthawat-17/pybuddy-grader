@@ -1,4 +1,5 @@
 export type ProblemLanguage = 'python' | 'cpp';
+export type ProblemTrack = 'eng-python' | 'rai-cmu-cpp';
 export type ProblemMode = 'io' | 'function' | 'file' | 'data';
 
 export interface TestCase {
@@ -22,6 +23,7 @@ export interface Problem {
   id: string;
   orderIndex: number;
   language?: ProblemLanguage;
+  track?: string;
   category: string;
   title: string;
   difficulty: 'easy' | 'medium';

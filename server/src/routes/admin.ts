@@ -14,13 +14,14 @@ adminRouter.get('/overview', async (_req, res) => {
       id: string;
       order_index: number;
       language?: string;
+      track?: string;
       category: string;
       title: string;
       difficulty: string;
       mode: string;
       points: number;
     }>(
-      `SELECT id, order_index, language, category, title, difficulty, mode, points
+      `SELECT id, order_index, language, track, category, title, difficulty, mode, points
        FROM problems
        ORDER BY order_index ASC, id ASC`
     ),
@@ -99,10 +100,12 @@ adminRouter.get('/overview', async (_req, res) => {
         if (cell.isSolved) solvedCount += 1;
       }
     }
+    const lang = p.language === 'cpp' ? 'cpp' : 'python';
     return {
       id: p.id,
       orderIndex: p.order_index,
-      language: p.language === 'cpp' ? 'cpp' : 'python',
+      language: lang,
+      track: p.track || (lang === 'cpp' ? 'rai-cmu-cpp' : 'eng-python'),
       category: p.category,
       title: p.title,
       difficulty: p.difficulty,
@@ -290,6 +293,7 @@ adminRouter.get('/problems', async (_req, res) => {
     id: string;
     order_index: number;
     language?: string;
+    track?: string;
     category: string;
     title: string;
     difficulty: 'easy' | 'medium';
@@ -305,24 +309,28 @@ adminRouter.get('/problems', async (_req, res) => {
     points: number;
   }>('SELECT * FROM problems ORDER BY order_index ASC, id ASC');
 
-  const problems = rows.map((row) => ({
-    id: row.id,
-    orderIndex: row.order_index,
-    language: row.language === 'cpp' ? 'cpp' : 'python',
-    category: row.category,
-    title: row.title,
-    difficulty: row.difficulty,
-    mode: row.mode,
-    packages: JSON.parse(row.packages_json || '[]'),
-    description: row.description,
-    starterCode: row.starter_code,
-    sampleFiles: JSON.parse(row.sample_files_json || '{}'),
-    testCases: JSON.parse(row.test_cases_json || '[]'),
-    hints: JSON.parse(row.hints_json || '[]'),
-    solutionCode: row.solution_code,
-    sourceNote: row.source_note,
-    points: row.points,
-  }));
+  const problems = rows.map((row) => {
+    const lang = row.language === 'cpp' ? 'cpp' : 'python';
+    return {
+      id: row.id,
+      orderIndex: row.order_index,
+      language: lang,
+      track: row.track || (lang === 'cpp' ? 'rai-cmu-cpp' : 'eng-python'),
+      category: row.category,
+      title: row.title,
+      difficulty: row.difficulty,
+      mode: row.mode,
+      packages: JSON.parse(row.packages_json || '[]'),
+      description: row.description,
+      starterCode: row.starter_code,
+      sampleFiles: JSON.parse(row.sample_files_json || '{}'),
+      testCases: JSON.parse(row.test_cases_json || '[]'),
+      hints: JSON.parse(row.hints_json || '[]'),
+      solutionCode: row.solution_code,
+      sourceNote: row.source_note,
+      points: row.points,
+    };
+  });
 
   res.json({ problems });
 });
@@ -350,14 +358,17 @@ adminRouter.post('/problems', async (req, res) => {
   }
 
   const language = p.language === 'cpp' ? 'cpp' : 'python';
+  const track =
+    String(p.track ?? '').trim() || (language === 'cpp' ? 'rai-cmu-cpp' : 'eng-python');
 
   await getDb().run(
     `INSERT INTO problems
-      (id, order_index, language, category, title, difficulty, mode, packages_json, description, starter_code, sample_files_json, test_cases_json, hints_json, solution_code, source_note, points)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, order_index, language, track, category, title, difficulty, mode, packages_json, description, starter_code, sample_files_json, test_cases_json, hints_json, solution_code, source_note, points)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
       order_index = excluded.order_index,
       language = excluded.language,
+      track = excluded.track,
       category = excluded.category,
       title = excluded.title,
       difficulty = excluded.difficulty,
@@ -375,6 +386,7 @@ adminRouter.post('/problems', async (req, res) => {
       safeId,
       Number(p.orderIndex ?? 99),
       language,
+      track,
       category,
       title,
       p.difficulty === 'medium' ? 'medium' : 'easy',

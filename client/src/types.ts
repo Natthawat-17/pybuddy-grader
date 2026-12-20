@@ -20,6 +20,7 @@ export interface ProblemSummary {
   id: string;
   orderIndex: number;
   language: ProblemLanguage;
+  track: string;
   category: string;
   title: string;
   difficulty: 'easy' | 'medium';
@@ -42,6 +43,7 @@ export interface ProblemDetail {
   id: string;
   orderIndex: number;
   language: ProblemLanguage;
+  track: string;
   category: string;
   title: string;
   difficulty: 'easy' | 'medium';
@@ -100,6 +102,7 @@ export interface AdminOverview {
     id: string;
     orderIndex: number;
     language?: ProblemLanguage;
+    track?: string;
     category: string;
     title: string;
     difficulty: string;

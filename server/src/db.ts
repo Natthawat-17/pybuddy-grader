@@ -156,6 +156,7 @@ export async function initDatabase(): Promise<AsyncDb> {
         id TEXT PRIMARY KEY,
         order_index INTEGER NOT NULL,
         language TEXT NOT NULL DEFAULT 'python',
+        track TEXT NOT NULL DEFAULT 'eng-python',
         category TEXT NOT NULL,
         title TEXT NOT NULL,
         difficulty TEXT NOT NULL,
@@ -195,12 +196,20 @@ export async function initDatabase(): Promise<AsyncDb> {
     },
   ]);
 
-  // Safe schema migration for existing Turso/SQLite databases
+  // Safe schema migrations for existing Turso/SQLite databases
   try {
     await db.run("ALTER TABLE problems ADD COLUMN language TEXT NOT NULL DEFAULT 'python'");
   } catch {
     // Column already exists
   }
+  try {
+    await db.run("ALTER TABLE problems ADD COLUMN track TEXT NOT NULL DEFAULT 'eng-python'");
+  } catch {
+    // Column already exists
+  }
+  await db.run(
+    "UPDATE problems SET track = 'rai-cmu-cpp' WHERE language = 'cpp' AND (track IS NULL OR track = '' OR track = 'eng-python')"
+  );
 
   const defaultRoomCode = (process.env.ROOM_CODE || 'PY101').trim().toUpperCase();
   const defaultAdminPassword = process.env.ADMIN_PASSWORD || 'admin1234';

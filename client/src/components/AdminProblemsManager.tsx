@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import type { ProblemDetail, ProblemLanguage, ProblemMode, TestCase } from '../types';
+import { KNOWN_TRACKS, getTrackMeta } from '../utils/tracks';
 
 interface AdminProblemsManagerProps {
   adminToken: string;
@@ -32,6 +33,12 @@ const DEFAULT_CATEGORIES = [
   'C++ 3. Arrays, Vectors & Strings',
   'C++ 4. Functions & STL',
   'C++ 5. File I/O (fstream)',
+  'RAI 1. Variable, Operator & Selection',
+  'RAI 2. Repetition, Array & Errors',
+  'RAI 3. Function II (Ref & Overload)',
+  'RAI 4. Function III (Recursion)',
+  'RAI 5. Pointer',
+  'RAI 6. Dynamic Memory Allocation',
 ];
 
 const CPP_STARTER_TEMPLATE = `#include <iostream>
@@ -82,6 +89,7 @@ function problemToFormState(p?: ProblemDetail, nextOrder = 26) {
       id: '',
       orderIndex: nextOrder,
       language: 'python' as ProblemLanguage,
+      track: 'eng-python',
       category: '9. แนวข้อสอบเพิ่มเติม',
       title: '',
       difficulty: 'easy' as 'easy' | 'medium',
@@ -121,6 +129,7 @@ function problemToFormState(p?: ProblemDetail, nextOrder = 26) {
     id: p.id,
     orderIndex: p.orderIndex,
     language: (p.language || 'python') as ProblemLanguage,
+    track: p.track || (p.language === 'cpp' ? 'rai-cmu-cpp' : 'eng-python'),
     category: p.category,
     title: p.title,
     difficulty: p.difficulty,
@@ -142,6 +151,7 @@ export function AdminProblemsManager({
   onChanged,
 }: AdminProblemsManagerProps) {
   const [problems, setProblems] = useState<ProblemDetail[]>([]);
+  const [filterTrack, setFilterTrack] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -256,6 +266,7 @@ export function AdminProblemsManager({
         id: form.id.trim() || undefined,
         orderIndex: Number(form.orderIndex) || 99,
         language: form.language,
+        track: form.track.trim() || (form.language === 'cpp' ? 'rai-cmu-cpp' : 'eng-python'),
         category: form.category.trim(),
         title: form.title.trim(),
         difficulty: form.difficulty,
@@ -328,15 +339,20 @@ export function AdminProblemsManager({
     new Set([...DEFAULT_CATEGORIES, ...problems.map((p) => p.category)])
   );
 
+  const visibleProblems =
+    filterTrack === 'ALL'
+      ? problems
+      : problems.filter((p) => (p.track || 'eng-python') === filterTrack);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            คลังโจทย์ทั้งหมด ({problems.length} ข้อ)
+            คลังโจทย์ทั้งหมด ({visibleProblems.length} / {problems.length} ข้อ)
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            เพิ่ม แก้ไข หรือลบโจทย์ได้ทันที เพื่อนจะเห็นโจทย์ใหม่บนหน้าเว็บทันทีโดยไม่ต้อง Deploy ใหม่
+            เพิ่ม แก้ไข หรือลบโจทย์ได้ทันที เลือกกรุปได้ทั้ง วิศวะพื้นฐาน (Python) และ วิศวะหุ่นยนต์และ AI มช. (C++)
           </p>
         </div>
 
@@ -359,6 +375,36 @@ export function AdminProblemsManager({
             เพิ่มโจทย์ใหม่
           </button>
         </div>
+      </div>
+
+      {/* Group Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => setFilterTrack('ALL')}
+          className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+            filterTrack === 'ALL'
+              ? 'bg-slate-900 text-white dark:bg-indigo-600'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          ทุกกรุป ({problems.length})
+        </button>
+        {KNOWN_TRACKS.map((tr) => {
+          const count = problems.filter((p) => (p.track || 'eng-python') === tr.id).length;
+          return (
+            <button
+              key={tr.id}
+              onClick={() => setFilterTrack(tr.id)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                filterTrack === tr.id
+                  ? 'bg-indigo-600 text-white'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              {tr.label} ({count})
+            </button>
+          );
+        })}
       </div>
 
       {error && (
@@ -388,7 +434,7 @@ export function AdminProblemsManager({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {problems.map((p) => (
+                {visibleProblems.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                     <td className="px-3 py-2.5 text-center font-mono font-semibold text-slate-500 dark:text-slate-400">
                       {p.orderIndex}
@@ -406,7 +452,9 @@ export function AdminProblemsManager({
                         </span>
                         <p className="font-bold text-slate-900 dark:text-slate-100">{p.title}</p>
                       </div>
-                      <p className="font-mono text-[10px] text-slate-400 dark:text-slate-500">{p.id}</p>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                        {getTrackMeta(p.track).shortLabel} • <span className="font-mono">{p.id}</span>
+                      </p>
                     </td>
                     <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">{p.category}</td>
                     <td className="px-3 py-2.5">
@@ -482,7 +530,7 @@ export function AdminProblemsManager({
 
               {/* Basic metadata */}
               <div className="grid gap-3 sm:grid-cols-12">
-                <div className="sm:col-span-6">
+                <div className="sm:col-span-5">
                   <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
                     ชื่อโจทย์ *
                   </label>
@@ -495,7 +543,30 @@ export function AdminProblemsManager({
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                    กรุป / สาขา *
+                  </label>
+                  <select
+                    value={form.track}
+                    onChange={(e) => {
+                      const nextTrack = e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        track: nextTrack,
+                        language: nextTrack === 'rai-cmu-cpp' ? 'cpp' : 'python',
+                      }));
+                    }}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    {KNOWN_TRACKS.map((tr) => (
+                      <option key={tr.id} value={tr.id}>
+                        {tr.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-3">
                   <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
                     หมวดหมู่ *
                   </label>
@@ -512,9 +583,9 @@ export function AdminProblemsManager({
                     ))}
                   </datalist>
                 </div>
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-1">
                   <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
-                    ลำดับข้อ
+                    ลำดับ
                   </label>
                   <input
                     type="number"
@@ -523,7 +594,7 @@ export function AdminProblemsManager({
                     onChange={(e) =>
                       setForm({ ...form, orderIndex: Number(e.target.value) || 1 })
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 font-mono text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>

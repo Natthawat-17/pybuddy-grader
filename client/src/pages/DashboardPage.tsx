@@ -12,10 +12,13 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import type { AuthSession, ProblemSummary } from '../types';
+import { KNOWN_TRACKS, getTrackMeta } from '../utils/tracks';
 
 interface DashboardPageProps {
   session: AuthSession;
 }
+
+const TRACK_STORAGE_KEY = 'pybuddy_selected_track_v1';
 
 const MODE_LABELS: Record<ProblemSummary['mode'], string> = {
   io: 'Standard I/O',
@@ -28,7 +31,9 @@ export function DashboardPage({ session }: DashboardPageProps) {
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filterLanguage, setFilterLanguage] = useState<'python' | 'cpp' | 'ALL'>('python');
+  const [selectedTrack, setSelectedTrack] = useState<string>(
+    () => localStorage.getItem(TRACK_STORAGE_KEY) || 'eng-python'
+  );
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
 
   useEffect(() => {
@@ -49,40 +54,49 @@ export function DashboardPage({ session }: DashboardPageProps) {
     };
   }, []);
 
-  const langProblems = useMemo(() => {
-    if (filterLanguage === 'ALL') return problems;
-    return problems.filter((p) => (p.language || 'python') === filterLanguage);
-  }, [problems, filterLanguage]);
+  const handleSelectTrack = (trackId: string) => {
+    setSelectedTrack(trackId);
+    setFilterCategory('ALL');
+    localStorage.setItem(TRACK_STORAGE_KEY, trackId);
+  };
+
+  // Discover all tracks (known tracks first + any custom tracks created by Admin)
+  const trackList = useMemo(() => {
+    const ids = new Set<string>(KNOWN_TRACKS.map((t) => t.id));
+    for (const p of problems) {
+      if (p.track) ids.add(p.track);
+    }
+    return Array.from(ids).map((id) => {
+      const meta = getTrackMeta(id);
+      const list = problems.filter((p) => (p.track || 'eng-python') === id);
+      const solved = list.filter((p) => p.progress.status === 'AC').length;
+      return { ...meta, total: list.length, solved };
+    });
+  }, [problems]);
+
+  const trackProblems = useMemo(() => {
+    if (selectedTrack === 'ALL') return problems;
+    return problems.filter((p) => (p.track || 'eng-python') === selectedTrack);
+  }, [problems, selectedTrack]);
 
   const categories = useMemo(() => {
     const map = new Map<string, ProblemSummary[]>();
-    for (const p of langProblems) {
+    for (const p of trackProblems) {
       const list = map.get(p.category) ?? [];
       list.push(p);
       map.set(p.category, list);
     }
     return Array.from(map.entries());
-  }, [langProblems]);
-
-  const langCounts = useMemo(() => {
-    const py = problems.filter((p) => (p.language || 'python') === 'python');
-    const cpp = problems.filter((p) => p.language === 'cpp');
-    return {
-      pyTotal: py.length,
-      pySolved: py.filter((p) => p.progress.status === 'AC').length,
-      cppTotal: cpp.length,
-      cppSolved: cpp.filter((p) => p.progress.status === 'AC').length,
-    };
-  }, [problems]);
+  }, [trackProblems]);
 
   const stats = useMemo(() => {
-    const total = langProblems.length;
-    const solved = langProblems.filter((p) => p.progress.status === 'AC').length;
-    const score = langProblems.reduce((sum, p) => sum + p.progress.bestScore, 0);
-    const maxScore = langProblems.reduce((sum, p) => sum + p.points, 0);
+    const total = trackProblems.length;
+    const solved = trackProblems.filter((p) => p.progress.status === 'AC').length;
+    const score = trackProblems.reduce((sum, p) => sum + p.progress.bestScore, 0);
+    const maxScore = trackProblems.reduce((sum, p) => sum + p.points, 0);
     const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
     return { total, solved, score, maxScore, pct };
-  }, [langProblems]);
+  }, [trackProblems]);
 
   if (loading) {
     return (
@@ -100,6 +114,14 @@ export function DashboardPage({ session }: DashboardPageProps) {
     );
   }
 
+  const activeTrackMeta =
+    selectedTrack === 'ALL'
+      ? {
+          label: '📚 โจทย์รวมทุกกรุป',
+          subtitle: 'รวมโจทย์ทั้งวิศวะพื้นฐาน (Python) และวิศวะหุ่นยนต์และ AI มช. (C++)',
+        }
+      : getTrackMeta(selectedTrack);
+
   const visibleCategories =
     filterCategory === 'ALL'
       ? categories
@@ -107,28 +129,93 @@ export function DashboardPage({ session }: DashboardPageProps) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-      {/* Welcome & Progress Hero */}
-      <div className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-600 to-sky-600 p-6 text-white shadow-md dark:border-indigo-900/60 dark:from-indigo-900 dark:to-sky-900">
+      {/* Group / Track Selector Cards */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            เลือกกรุป / สาขาที่กำลังฝึกสอบ
+          </p>
+          <button
+            onClick={() => handleSelectTrack('ALL')}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+              selectedTrack === 'ALL'
+                ? 'bg-slate-900 text-white dark:bg-slate-700'
+                : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+            }`}
+          >
+            ดูรวมทุกกรุป ({problems.length} ข้อ)
+          </button>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {trackList.map((tr) => {
+            const isActive = selectedTrack === tr.id;
+            const isRai = tr.id === 'rai-cmu-cpp';
+            return (
+              <button
+                key={tr.id}
+                onClick={() => handleSelectTrack(tr.id)}
+                className={`rounded-2xl border-2 p-4 text-left transition-colors ${
+                  isActive
+                    ? isRai
+                      ? 'border-sky-500 bg-sky-50/70 dark:border-sky-400 dark:bg-sky-950/40'
+                      : 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-950/40'
+                    : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    {tr.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
+                      isActive
+                        ? isRai
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-indigo-600 text-white'
+                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {tr.solved}/{tr.total} ข้อ
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {tr.subtitle}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Progress Hero for Selected Group */}
+      <div
+        className={`rounded-2xl border p-6 text-white shadow-md ${
+          selectedTrack === 'rai-cmu-cpp'
+            ? 'border-sky-200 bg-gradient-to-r from-sky-700 to-cyan-600 dark:border-sky-900/60 dark:from-sky-950 dark:to-cyan-900'
+            : 'border-indigo-100 bg-gradient-to-r from-indigo-600 to-sky-600 dark:border-indigo-900/60 dark:from-indigo-900 dark:to-sky-900'
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-indigo-100">ยินดีต้อนรับกลับมา</p>
-            <h1 className="mt-0.5 text-2xl font-bold">สวัสดี, {session.displayName}! 👋</h1>
-            <p className="mt-1 text-sm text-indigo-100">
-              ค่อยๆ ฝึกไล่จากบทที่ 1 ไปจนถึง File I/O, NumPy และ Pandas — ติดตรงไหนกดขอคำใบ้ได้เลย
+            <p className="text-xs font-medium text-white/80">
+              สวัสดี, {session.displayName} 👋 • กรุปที่เลือกตอนนี้
             </p>
+            <h1 className="mt-0.5 text-xl font-bold sm:text-2xl">{activeTrackMeta.label}</h1>
+            <p className="mt-1 text-xs text-white/85 sm:text-sm">{activeTrackMeta.subtitle}</p>
           </div>
           <div className="flex items-center gap-3">
             <Link
-              to="/print"
+              to={`/print${selectedTrack !== 'ALL' ? `?track=${encodeURIComponent(selectedTrack)}` : ''}`}
               className="flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-white/25"
             >
               <FileText className="h-4 w-4" />
-              ชีทโจทย์รวม (PDF)
+              ชีทโจทย์ PDF
             </Link>
             <div className="rounded-xl bg-white/15 px-4 py-2 text-right backdrop-blur">
-              <div className="flex items-center justify-end gap-1.5 text-xs text-indigo-100">
+              <div className="flex items-center justify-end gap-1.5 text-xs text-white/80">
                 <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                คะแนนสะสม
+                คะแนนในกรุปนี้
               </div>
               <p className="text-xl font-bold">
                 {stats.score}{' '}
@@ -140,9 +227,9 @@ export function DashboardPage({ session }: DashboardPageProps) {
 
         {/* Progress Bar */}
         <div className="mt-5">
-          <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-indigo-100">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-white/85">
             <span>
-              ความคืบหน้าทั้งหมด: ผ่านแล้ว {stats.solved} จาก {stats.total} ข้อ
+              ความคืบหน้ากรุปนี้: ผ่านแล้ว {stats.solved} จาก {stats.total} ข้อ
             </span>
             <span>{stats.pct}%</span>
           </div>
@@ -155,55 +242,6 @@ export function DashboardPage({ session }: DashboardPageProps) {
         </div>
       </div>
 
-      {/* Language Switcher Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-        <button
-          onClick={() => {
-            setFilterLanguage('python');
-            setFilterCategory('ALL');
-          }}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            filterLanguage === 'python'
-              ? 'bg-indigo-600 text-white shadow-xs'
-              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-          }`}
-        >
-          <span>🐍 Python</span>
-          <span className="rounded-md bg-black/10 px-1.5 py-0.5 font-mono text-[11px] dark:bg-white/10">
-            {langCounts.pySolved}/{langCounts.pyTotal}
-          </span>
-        </button>
-        <button
-          onClick={() => {
-            setFilterLanguage('cpp');
-            setFilterCategory('ALL');
-          }}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            filterLanguage === 'cpp'
-              ? 'bg-sky-600 text-white shadow-xs'
-              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-          }`}
-        >
-          <span>⚙️ C++ (C++17)</span>
-          <span className="rounded-md bg-black/10 px-1.5 py-0.5 font-mono text-[11px] dark:bg-white/10">
-            {langCounts.cppSolved}/{langCounts.cppTotal}
-          </span>
-        </button>
-        <button
-          onClick={() => {
-            setFilterLanguage('ALL');
-            setFilterCategory('ALL');
-          }}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-            filterLanguage === 'ALL'
-              ? 'bg-slate-900 text-white dark:bg-slate-700'
-              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
-          }`}
-        >
-          รวมทุกภาษา ({problems.length})
-        </button>
-      </div>
-
       {/* Category Filter Pills */}
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -214,7 +252,7 @@ export function DashboardPage({ session }: DashboardPageProps) {
               : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
-          ทั้งหมด ({langProblems.length})
+          ทุกบทในกรุปนี้ ({trackProblems.length})
         </button>
         {categories.map(([cat, list]) => {
           const solvedInCat = list.filter((p) => p.progress.status === 'AC').length;
